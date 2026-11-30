@@ -5,7 +5,7 @@
   "meta_base": "https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/",
   "repo_url": "https://github.com/angussleeping/tampermonkey-scripts",
   "export_source": "篡改猴脚本集合.txt",
-  "generated_at": "2026-11-26",
+  "generated_at": "2026-11-30",
   "script_count": 15,
   "scripts": [
     {
@@ -55,14 +55,14 @@
       "meta_file": "AC-baidu-Redirect.meta.js",
       "name": "AC-baidu-重定向优化百度搜狗谷歌必应搜索_favicon_双列",
       "author": "AC",
-      "version": "27.22",
-      "original_version": "27.20",
+      "version": "27.27",
+      "original_version": "27.27",
       "license": "GPL-3.0-only",
       "category": "搜索与跳转",
       "summary": "绕过百度 / 搜狗 / 谷歌 / 必应搜索结果的跳转链接，直达原始网页；附带 favicon 显示与双列布局。",
       "origin": "third_party",
       "enabled": true,
-      "size_bytes": 132966,
+      "size_bytes": 148666,
       "upstream_meta": "https://update.greasyfork.org/scripts/14178/AC-baidu-%E9%87%8D%E5%AE%9A%E5%90%91%E4%BC%98%E5%8C%96%E7%99%BE%E5%BA%A6%E6%90%9C%E7%8B%97%E8%B0%B7%E6%AD%8C%E5%BF%85%E5%BA%94%E6%90%9C%E7%B4%A2_favicon_%E5%8F%8C%E5%88%97.meta.js",
       "upstream_download": "https://update.greasyfork.org/scripts/14178/AC-baidu-%E9%87%8D%E5%AE%9A%E5%90%91%E4%BC%98%E5%8C%96%E7%99%BE%E5%BA%A6%E6%90%9C%E7%8B%97%E8%B0%B7%E6%AD%8C%E5%BF%85%E5%BA%94%E6%90%9C%E7%B4%A2_favicon_%E5%8F%8C%E5%88%97.user.js",
       "upstream_page": "https://greasyfork.org/zh-TW/scripts/14178",
@@ -71,25 +71,18 @@
       "match_count": 16,
       "namespace": "1353464539@qq.com",
       "version_normalized": false,
-      "version_bumped_from": "27.21",
+      "version_bumped_from": "27.22",
       "optimized": true,
       "optimizations": [
-        {
-          "field": "resource",
-          "name": "baiduLiteStyle",
-          "old": "https://gitcode.net/-/snippets/1906/raw/master/LiteStyle.css?inline=false",
-          "new": "https://ibaidu.tujidu.com/newcss/baiduLiteStyle.less?t=27.20",
-          "reason": "原地址实测 HTTP 404（GitCode 资源下线/迁移）。替代地址为作者自有服务器上同命名规律的等效资源：实测 HTTP 200、60226 字节、文件头标注 Title: baidu-lite、含 #wrapper/.c-container/.result 等百度页面选择器，与另外 22 个 @resource 同域名同版本参数。"
-        },
         {
           "field": "grant",
           "name": "GM_info",
           "old": "(未声明)",
           "new": "GM_info",
-          "reason": "脚本第 405 行使用 GM_info.script.version，但 @grant 未声明 GM_info；在严格实现的管理器中该 API 不可用，会抛 TypeError。"
+          "reason": "上游 27.27 第 565 行使用 GM_info.script.version，但 @grant 仍未声明 GM_info（13 条声明中无此项）；在严格实现的管理器中该 API 不可用，会抛 TypeError。"
         }
       ],
-      "meta_bytes": 4143,
+      "meta_bytes": 4070,
       "oversize": false
     },
     {
@@ -254,14 +247,14 @@
       "meta_file": "GitHub-Zh-CN.meta.js",
       "name": "GitHub 中文化（最全翻译版）",
       "author": "Yujan",
-      "version": "2.18.6",
-      "original_version": "2.18.4",
+      "version": "2.18.9",
+      "original_version": "2.18.9",
       "license": "GPL-3.0",
       "category": "GitHub 增强",
       "summary": "像「沉浸式翻译」那样把 GitHub 界面与内容译成简体中文，覆盖导航、弹窗、README、Issue、PR 等。",
       "origin": "third_party",
       "enabled": true,
-      "size_bytes": 207840,
+      "size_bytes": 207112,
       "upstream_meta": "https://update.greasyfork.org/scripts/602755/GitHub%20%E4%B8%AD%E6%96%87%E5%8C%96%EF%BC%88%E6%9C%80%E5%85%A8%E7%BF%BB%E8%AF%91%E7%89%88%EF%BC%89.meta.js",
       "upstream_download": "https://update.greasyfork.org/scripts/602755/GitHub%20%E4%B8%AD%E6%96%87%E5%8C%96%EF%BC%88%E6%9C%80%E5%85%A8%E7%BF%BB%E8%AF%91%E7%89%88%EF%BC%89.user.js",
       "upstream_page": "https://greasyfork.org/scripts/602755",
@@ -272,9 +265,9 @@
       "version_normalized": false,
       "optimized": false,
       "optimizations": [],
-      "meta_bytes": 2226,
+      "meta_bytes": 2190,
       "oversize": true,
-      "version_bumped_from": "2.18.5"
+      "version_bumped_from": "2.18.6"
     },
     {
       "file": "Skip-Progress-Bar.user.js",
@@ -389,14 +382,14 @@
       "meta_file": "Weibo-Chronological.meta.js",
       "name": "微博：按时间排序 + 屏蔽荐读并补齐空位",
       "author": "WorkBuddy",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "original_version": "1.0.1",
       "license": "",
       "category": "站点增强 · 微博",
       "summary": "自动切到「最新微博」按实际时间排序；隐藏信息流中的「荐读」卡片并让下方微博上移补齐空位。",
       "origin": "self",
       "enabled": true,
-      "size_bytes": 9671,
+      "size_bytes": 9939,
       "upstream_meta": "",
       "upstream_download": "",
       "upstream_page": "",
@@ -409,7 +402,7 @@
       "optimizations": [],
       "meta_bytes": 1090,
       "oversize": false,
-      "version_bumped_from": "1.0.1"
+      "version_bumped_from": "1.0.2"
     },
     {
       "file": "Zhihu-AdClean-Focus.user.js",
@@ -468,28 +461,7 @@
           "name": "",
           "old": "https://www.google.com/s2/favicons?domain=bilibili.com",
           "new": "https://www.bilibili.com/favicon.ico",
-          "reason": "Google 的 s2 favicon 接口在国内网络常不可达，图标长期加载失败；改用 B站官方 favicon（实测 HTTP 200），去掉第三方依赖。"
-        },
-        {
-          "field": "code",
-          "name": "strict-directive-and-localstorage-guard",
-          "old": "localStorage 直接写入、'use strict' 位于语句之后",
-          "new": "strict 指令置顶 + try/catch 包裹 localStorage 写入",
-          "reason": "严格模式此前并未生效；隐私模式下写 localStorage 会抛 SecurityError 中断整个脚本。"
-        },
-        {
-          "field": "code",
-          "name": "hevc-hook-rename-and-guard",
-          "old": "const originalSetItem（实为 getItem）；每次注入重复包装",
-          "new": "originalGetItem + __hevcHook 标记，仅包装一次",
-          "reason": "变量名与实际不符；重复包装会让 getItem 调用链变长，且缺少 sessionStorage 不可用时的兜底。"
-        },
-        {
-          "field": "code",
-          "name": "ua-defineProperty-configurable",
-          "old": "Object.defineProperty(navigator,'userAgent',{value})",
-          "new": "补 configurable:true 并用 try/catch 包裹",
-          "reason": "原定义不可再次定义，页面或其他脚本（如 Bilibili Evolved）二次定义 navigator.userAgent 时会抛 TypeError。"
+          "reason": "Google 的 s2 favicon 接口在国内网络常不可达，管理面板图标长期加载失败；改用 B站官方 favicon（实测 HTTP 200），去掉第三方依赖。"
         }
       ],
       "oversize": false
@@ -512,6 +484,14 @@
         ]
       },
       {
+        "site": "bilibili.com",
+        "scripts": [
+          "Annoyances-Interception",
+          "Bilibili-Evolved",
+          "Bilibili-Unlock-Dolby-8K-HDR"
+        ]
+      },
+      {
         "site": "github.com",
         "scripts": [
           "GitHub-Plus",
@@ -525,14 +505,6 @@
           "Annoyances-Interception",
           "LinkSwift",
           "Universal-Downloader"
-        ]
-      },
-      {
-        "site": "bilibili.com",
-        "scripts": [
-          "Annoyances-Interception",
-          "Bilibili-Evolved",
-          "Bilibili-Unlock-Dolby-8K-HDR"
         ]
       },
       {

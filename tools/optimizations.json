@@ -1,7 +1,7 @@
 {
   "_note": "脚本优化补丁表。build_from_export.py / apply_optimizations.py 重建与同步时自动重放，避免从篡改猴重新导出后丢失。仅允许对不超过 200 KiB 的脚本改元数据（replace_meta / add_grant）与做最小代码补丁（replace_code）；> 200 KiB 的脚本只跟随上游、不改代码。",
   "version": 1,
-  "updated_at": "2026-11-26",
+  "updated_at": "2026-11-30",
   "policy": {
     "large_script_threshold_bytes": 204800,
     "large_script_note": "字节数 > 204800（200 KiB）视为大型成熟项目：每周仍核对上游版本，有更新则原样同步，但不在本地修改代码。",
@@ -33,20 +33,11 @@
       ]
     },
     "AC-baidu-Redirect": {
-      "version_bump": "27.21",
-      "replace_meta": [
-        {
-          "field": "resource",
-          "name": "baiduLiteStyle",
-          "old": "https://gitcode.net/-/snippets/1906/raw/master/LiteStyle.css?inline=false",
-          "new": "https://ibaidu.tujidu.com/newcss/baiduLiteStyle.less?t=27.20",
-          "reason": "原地址实测 HTTP 404（GitCode 资源下线/迁移）。替代地址为作者自有服务器上同命名规律的等效资源：实测 HTTP 200、60226 字节、文件头标注 Title: baidu-lite、含 #wrapper/.c-container/.result 等百度页面选择器，与另外 22 个 @resource 同域名同版本参数。"
-        }
-      ],
+      "version_bump": "27.27",
       "add_grant": [
         "GM_info"
       ],
-      "grant_reason": "脚本第 405 行使用 GM_info.script.version，但 @grant 未声明 GM_info；在严格实现的管理器中该 API 不可用，会抛 TypeError。"
+      "grant_reason": "上游 27.27 第 565 行使用 GM_info.script.version，但 @grant 仍未声明 GM_info（13 条声明中无此项）；在严格实现的管理器中该 API 不可用，会抛 TypeError。"
     },
     "GitHub-Plus": {
       "version_bump": "0.7.2",
@@ -64,15 +55,7 @@
       "grant_reason": "脚本第 448 行使用 const { name, version } = GM_info.script，但 @grant 未声明 GM_info。"
     },
     "GitHub-Zh-CN": {
-      "version_bump": "2.18.5",
-      "replace_code": [
-        {
-          "name": "search-guard-trusted-input",
-          "old": "      if (!isSearchInput(el)) return;\n      const v = el.value || '';\n      if (!CJK.test(v)) lastTyped.set(el, v);",
-          "new": "      if (!isSearchInput(el) || !e.isTrusted) return;\n      lastTyped.set(el, el.value || '');",
-          "reason": "上游 2.18.4 的搜索框守护只记录非中文输入：用户先输入英文、再输入中文时，中文会在 500ms 内被还原为旧值（脚本第 3033–3054 行）。改为只信任用户真实输入（e.isTrusted）后，中文输入会更新基准值，而脚本注入的中文仍会被还原。"
-        }
-      ]
+      "version_bump": "2.18.9"
     },
     "Bilibili-Unlock-Dolby-8K-HDR": {
       "version_bump": "2.7.1.1.14",
@@ -125,6 +108,11 @@
       "script": "CSDNGreener",
       "issue": "@require 的 jquery-cookie、nprogress 在代码中未检出使用",
       "why_not_fixed": "检测方法存在假阴性风险（已在 AC-baidu 的 Vue 依赖上验证过误判），删除依赖收益（省 2 个请求）低于误删导致功能损坏的风险，按「保证功能完整」原则保留。"
+    },
+    {
+      "script": "GitHub-Zh-CN",
+      "issue": "上游 2.18.9 搜索框守护仍只记录非中文输入（第 3059–3061 行），先输入英文再输入中文时中文会被还原",
+      "why_not_fixed": "脚本 206893 字节已超 200 KiB 阈值且为第三方；按「第三方主体零改动」约束本周原样同步上游，不重放本地代码补丁。"
     }
   ]
 }

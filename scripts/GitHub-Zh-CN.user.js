@@ -2,7 +2,7 @@
 // @name         GitHub 中文化（最全翻译版）
 // @name:en      GitHub Chinese Translator
 // @namespace    https://greasyfork.org/zh-CN/scripts/602755
-// @version      2.18.6
+// @version      2.18.9
 // @description  像「沉浸式翻译」那样，把 GitHub 界面与内容全部译成简体中文：导航、下拉菜单、弹窗、工具提示、占位符、README、Issue、PR 等，动态出现的内容也会即时翻译。界面术语用本地词表精确翻译（零请求），长文本用多翻译源兜底。
 // @description:en  Automatically translate GitHub UI and content into Simplified Chinese: precise local dictionary for UI terms, with online translation fallback for paragraphs, README and issues.
 // @author       Yujan
@@ -45,9 +45,9 @@
     online: true,     // 在线翻译总开关；关掉后只做「本地词表」翻译（状态会记忆）
     translateAttributes: true, // 是否翻译占位符/标题/工具提示等属性文字
     providers: ['ai', 'baidu', 'tencentcloud', 'tencent', 'bing', 'youdao', 'google', 'mymemory'], // 翻译源优先级（已配置的付费/AI 源优先，未配置的自动跳过）
-    batchItems: 16,   // 单次在线请求最多合并多少条
-    batchChars: 1600, // 单次在线请求最多多少字符
-    apiDelay: 120,    // 批次间隔(ms)，防限流
+    batchItems: 24,   // 单次在线请求最多合并多少条
+    batchChars: 2400, // 单次在线请求最多多少字符
+    apiDelay: 80,     // 批次间隔(ms)，防限流
     maxRetry: 2,      // 单条文本最多失败重试次数
     fullRescanMs: 8000, // 兜底全量扫描间隔(ms)
     translateRepoDesc: false, // 是否翻译「关于」里的仓库描述（页面按钮控制，默认关）
@@ -1019,7 +1019,7 @@
     'Spoken Language:': '口语语言：', 'Select a spoken language': '选择口语语言', 'This setting can be updated in your': '此设置可在你的',
     'profile settings.': '个人资料设置中更新。', 'Clear spoken language': '清除口语语言', 'Select a language': '选择语言',
     'Unknown languages': '未知语言', 'Date range:': '日期范围：', 'Adjust time span': '调整时间范围', 'This week': '本周',
-    'This month': '本月', 'Built by': '构建者', 'Filter spoken languages': '筛选口语语言',
+    'This month': '本月', 'Built by': '参与者', 'Filter spoken languages': '筛选口语语言',
     'Type or choose a spoken language': '输入或选择口语语言', 'Filter languages': '筛选语言', 'Type or choose a language': '输入或选择语言',
     // 收藏
     'Create a collection': '创建收藏集', 'Load more…': '加载更多…',
@@ -1854,6 +1854,11 @@
     [/^Copy query for (.+) to clipboard$/i, (m) => `复制「${m[1]}」的查询到剪贴板`],
     [/^(\d+)\/(\d+) checks passing$/i, (m) => `${m[1]}/${m[2]} 项检查通过`],
     [/^(\d[\d,]*) workflow runs$/i, (m) => `${m[1]} 次工作流运行`],
+    // 趋势页：今日新增星标
+    [/^([\d,]+)\s+stars?\s+today$/i, (m) => `今日新增 ${m[1]} 个星标`],
+    [/^([\d,]+)\s+stars?\s+this\s+month$/i, (m) => `本月新增 ${m[1]} 个星标`],
+    [/^([\d,]+)\s+stars?\s+this\s+year$/i, (m) => `今年新增 ${m[1]} 个星标`],
+    [/^Starred\s+([\d,]+)\s+times?$/i, (m) => `已被星标 ${m[1]} 次`],
   ];
 
   function patternTranslate(text) {
@@ -2001,10 +2006,25 @@
   }
 
   // 属性文字用的跳过判断：input/textarea 自身的 placeholder 仍需翻译
+  // 搜索类输入控件：placeholder / title / aria-label 一律不翻译
+  const SEARCH_INPUT_SEL = 'input[role="combobox"], input[type="search"], input[name="q"], '
+    + '[role="searchbox"], [role="textbox"], [data-testid*="search-input"], '
+    + '[data-testid*="quick-search"], .header-search, [class*="quick-search"], '
+    + '[class*="FilesSearchBox"], [class*="SearchBox"]';
+
+  function isSearchControl(el) {
+    try {
+      if (!el || !el.closest) return false;
+      if (el.matches && el.matches(SEARCH_INPUT_SEL)) return true;
+      return !!el.closest(SEARCH_INPUT_SEL);
+    } catch (e) { return false; }
+  }
+
   function shouldSkipAttr(el) {
     if (!el || el.nodeType !== 1) return false;
     if (el.closest('[data-zh-skip]')) return true;
-    // 搜索框：只翻译占位提示，输入内容/查询串本来就不在翻译属性里
+    // 搜索框：占位提示、标题、无障碍标签都保持原样
+    if (isSearchControl(el)) return true;
     const parent = el.parentElement;
     if (parent && parent.closest('pre, code, .blob-code, .highlight, [aria-labelledby="files"], [role="tree"], .react-directory-row')) return true;
     return false;
@@ -2432,12 +2452,18 @@
   // 把一个「可见性宿主元素」下的待翻译单元交给 IO 或直接入队
   function scheduleUnits(el, units) {
     if (!el || !units.length) return;
-    if (io && !observedEls.has(el)) {
+    // 短文本（列表项描述、摘要等）直接入队，不等进入视口，
+    // 避免长列表页出现「滚到哪译到哪」的割裂感
+    const shortEnough = units.every((u) => (unitText(u) || '').length <= 200);
+    if (shortEnough || !io) {
+      enqueueForApi(units);
+      return;
+    }
+    if (!observedEls.has(el)) {
       observedEls.add(el);
       el.__zhUnits = units;
       io.observe(el);
     } else {
-      // 已观察过（或没有 IO）：直接入队（多见于后插入的菜单/弹窗新节点）
       enqueueForApi(units);
     }
   }
@@ -2930,7 +2956,8 @@
   function registerMenu() {
     if (typeof GM_registerMenuCommand !== 'function') return;
 
-    GM_registerMenuCommand('① 在线翻译（当前：' + (CFG.online ? '开' : '关') + '）', () => {
+    GM_registerMenuCommand('① 在线翻译（当前：' + (CFG.online ? '开' : '关') + '）'
+      + (CFG.online ? '' : ' — 关闭时只翻界面短词，长句不翻'), () => {
       CFG.online = !CFG.online;
       saveOnline();
       if (!CFG.online) {
@@ -3032,23 +3059,37 @@
     // 记录用户真实输入
     document.addEventListener('input', (e) => {
       const el = e.target;
-      if (!isSearchInput(el) || !e.isTrusted) return;
-      lastTyped.set(el, el.value || '');
+      if (!isSearchInput(el)) return;
+      const v = el.value || '';
+      if (!CJK.test(v)) lastTyped.set(el, v);
     }, true);
 
-    // 定期检查：若输入框被写成中文，还原成用户原文
+    // 记录搜索框初始占位提示，若被改写则还原
+    const origPlaceholder = new WeakMap();
+    function rememberPlaceholder(el) {
+      if (!isSearchInput(el) || origPlaceholder.has(el)) return;
+      const ph = el.getAttribute('placeholder');
+      if (ph) origPlaceholder.set(el, ph);
+    }
+
     setInterval(() => {
       document.querySelectorAll('input').forEach((el) => {
         if (!isSearchInput(el)) return;
+
+        // 1) 输入内容：被写成中文则还原成用户原文
         const v = el.value || '';
-        if (!v || !CJK.test(v)) return;
-        const orig = lastTyped.get(el);
-        if (typeof orig === 'string' && orig !== v) {
-          try {
-            el.value = orig;
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-          } catch (e) {}
+        if (v && CJK.test(v)) {
+          const orig = lastTyped.get(el);
+          if (typeof orig === 'string' && orig !== v) {
+            try {
+              el.value = orig;
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            } catch (e) {}
+          }
         }
+
+        // 2) 占位提示：只记录，不改动（GitHub 本身可能已是中文）
+        rememberPlaceholder(el);
       });
     }, 500);
   })();
@@ -3063,8 +3104,23 @@
     registerMenu();
     placeToggles();
     scan(document.body);
-    // 页面稳定后再补扫一次（应对首屏异步渲染）
-    setTimeout(() => { placeToggles(); scan(document.body); }, 800);
+    // 首屏优先：先译视口内内容，其余分批延后，减少半中半英的观感
+    setTimeout(() => { try { scan(document.body); } catch (e) {} }, 150);
+    // 多轮补扫：应对首屏异步渲染、无限滚动、标签页切换
+    [400, 900, 1600, 2600, 4000].forEach((ms) => {
+      setTimeout(() => {
+        try { placeToggles(); scan(document.body); } catch (e) {}
+      }, ms);
+    });
+    // 滚动/切换时再扫一次（趋势、探索等长列表页）
+    let scrollTimer = null;
+    window.addEventListener('scroll', () => {
+      if (scrollTimer) return;
+      scrollTimer = setTimeout(() => {
+        scrollTimer = null;
+        try { scan(document.body); } catch (e) {}
+      }, 700);
+    }, { passive: true });
     setInterval(placeToggles, 1500);
     // 兜底：定期补译「漏网」的界面词（词表命中即译，零网络）
     setInterval(() => {

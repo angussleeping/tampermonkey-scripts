@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         微博：按时间排序 + 屏蔽荐读并补齐空位
 // @namespace    https://workbuddy.cn/userscripts
-// @version      1.0.2
+// @version      1.0.3
 // @description  自动切到「最新微博」按实际时间排序；隐藏信息流中的「荐读」卡片，并让下方微博自动上移、补齐空位
 // @author       WorkBuddy
 // @match        https://weibo.com/*
@@ -135,9 +135,14 @@
 
     // 用样式表隐藏：即使前端重绘时改写了元素的 style 属性也不会被覆盖；
     // display:none 会让该卡片退出文档流，下方微博自然上移、补齐空位。
-    const hideStyle = document.createElement('style');
+    // v1.0.3：幂等注入，复用已有样式节点；脚本被重复注入时不再堆叠多份 <style> 规则。
+    let hideStyle = document.getElementById('wb-weibo-hide-style');
+    if (!hideStyle) {
+        hideStyle = document.createElement('style');
+        hideStyle.id = 'wb-weibo-hide-style';
+        (document.head || document.documentElement).appendChild(hideStyle);
+    }
     hideStyle.textContent = '[' + HIDE_ATTR + '="1"]{display:none !important;}';
-    (document.head || document.documentElement).appendChild(hideStyle);
 
     const handled = new WeakSet();
 

@@ -2,6 +2,55 @@
 
 每周自动任务会在此追加记录：上游版本变化、优化项、新增/移除脚本。
 
+## 2026-11-30 — 每周闭环：上游同步、优化与校验
+
+- **上游核对**：13 个第三方脚本全部拉取成功，无网络失败项。2 个确认有新版：`AC-baidu-Redirect` `27.20 → 27.27`、`GitHub 中文化（最全翻译版）` `2.18.4 → 2.18.9`；其余 11 个与上游基线一致。本周本机 `raw.githubusercontent.com`、`cdn.jsdelivr.net`、`update.greasyfork.org`、`scriptcat.org` 均可达（Windows schannel 需 `--ssl-no-revoke` 关闭证书吊销检查，否则报 `CRYPT_E_NO_REVOCATION_CHECK`）。
+- **同步**：两个新版按 `tools/build_from_export.py` 规则原样采用上游代码主体，仅注入本仓库 `@updateURL` / `@downloadURL`（jsDelivr）与来源注释；`@namespace` / `@name` / `@author` / `@license` 全部保持上游原值，主体代码与上游逐字符一致（已校验）。版本号采用上游版本号，并同步覆盖对应 `meta/*.meta.js`。
+  - `AC-baidu-Redirect`：上游仍未声明 `@grant GM_info`（第 565 行使用 `GM_info.script.version`），保留补声明；上游已自行把 `baiduLiteStyle` 资源迁移到 `ibaidu.tujidu.com/...?t=27.27`，本地过时的 `@resource` 替换补丁已移除，避免重建时误报与虚假优化记录。
+  - `GitHub-Zh-CN`：206893 字节，超过 200 KiB 阈值且为第三方，按「第三方主体零改动」原样同步，**不重放**历史 `replace_code` 补丁。上游 2.18.9 仍存在搜索框中文输入被还原的缺陷（第 3059–3061 行），已记入 `tools/optimizations.json` 的 `known_issues_not_fixed`；本地此前 `2.18.6` 的 `e.isTrusted` 修复随本次同步回退，如需保留请待上游修复或单独决策。
+- **自有脚本优化**：`Weibo-Chronological` `1.0.2 → 1.0.3` —— 隐藏样式改为幂等注入（复用 `#wb-weibo-hide-style`），脚本被重复注入时不再堆叠多份 `<style>` 规则；`node --check` 通过。`Zhihu-AdClean-Focus` 未发现明确收益的改动，保持 `2.1.2`。
+- **依赖与元数据检查**：全仓库去重后 57 条 `@require` / `@resource` / `@icon` 外部地址实测 **全部 HTTP 200**，无失效项，故未新增任何元数据补丁；`@match` / `@grant` 冗余、键名与菜单冲突未发现需处理项。
+- **新增 / 移除脚本**：桌面导出文件 `篡改猴脚本集合.txt` 已不存在，改用篡改猴扩展 LevelDB 存储兜底比对；最新 `.log` 中可读的 4 个脚本及 `.ldb` 中可辨识名称均与 manifest 一致，**无新增、无移除**，脚本数保持 15（13 第三方 / 2 自有）。
+- **校验**：15/15 `node --check` 通过；15 个 `meta.js` 的 `@version` 与对应 `user.js`、manifest 完全一致；`updateURL` / `downloadURL` 均指向本仓库 jsDelivr 地址；`git diff` 确认仅 3 个 `user.js` 变更，且两个同步脚本主体相对上游零改动。上游检查、依赖检查、语法检查均无失败项。
+- **更新地址说明**：沿用仓库既有的 jsDelivr CDN 规则（`cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/...`），即本仓库内容的 CDN 镜像；未改回 `raw.githubusercontent.com`（该域名曾在本机被拦截，见 2026-11-24 记录）。
+- **说明**：下方同日期段落由 `tools/apply_optimizations.py` 按声明式补丁表自动汇总，复述的是历史补丁明细，并非本周新增改动；本周实际变更以本段为准。
+
+
+## 2026-11-30 — 第三方脚本元数据审查与优化
+
+按「> 200 KiB 视为大型脚本、只跟随上游不改代码」的阈值，对 13 个第三方脚本做了依赖与元数据的实证检查（HTTP 实测 + 代码行号比对）。
+
+### GitHub Plus（`0.7.2` → `0.7.3`）
+
+- `@icon`：`http://github.com/favicon.ico` → `https://github.com/favicon.ico`。图标为明文 http，在 https 页面属混合内容，可能被浏览器阻止加载。
+- 补声明 `@grant GM_info`：脚本第 448 行使用 const { name, version } = GM_info.script，但 @grant 未声明 GM_info。
+
+### AC-baidu-重定向优化百度搜狗谷歌必应搜索_favicon_双列（`27.22` → `27.27`）
+
+- 补声明 `@grant GM_info`：上游 27.27 第 565 行使用 GM_info.script.version，但 @grant 仍未声明 GM_info（13 条声明中无此项）；在严格实现的管理器中该 API 不可用，会抛 TypeError。
+
+### Bilibili Evolved（`2.12.0` → `2.12.2`）
+
+- `@require`：`https://raw.githubusercontent.com/lodash/lodash/4.17.21/dist/lodash.min.js#sha256=a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9` → `https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js#sha256=a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9`。raw.githubusercontent.com 在本机实测 HTTP 500（被墙），lodash 加载失败会导致篡改猴放弃注入整个脚本，表现为 Edge 中哔哩哔哩页面完全没有 Bilibili Evolved 面板。jsDelivr 镜像实测 HTTP 200，SHA-256 与 @require 声明的 a9705dfc… 完全一致，功能与校验强度不变。
+- `@icon`：`https://raw.githubusercontent.com/the1812/Bilibili-Evolved/preview/images/logo-small.png` → `https://cdn.jsdelivr.net/gh/the1812/Bilibili-Evolved@preview/images/logo-small.png`。同域名被墙，图标 404/超时；仅影响脚本管理面板图标，换成 jsDelivr 镜像无副作用。
+- `@icon64`：`https://raw.githubusercontent.com/the1812/Bilibili-Evolved/preview/images/logo.png` → `https://cdn.jsdelivr.net/gh/the1812/Bilibili-Evolved@preview/images/logo.png`。同上。
+
+### Bilibili 解鎖杜比全景聲 & 8K & 開啟 HDR & 直播畫質PRO（`2.7.1.1.13` → `2.7.1.1.14`）
+
+- `@icon`：`https://www.google.com/s2/favicons?domain=bilibili.com` → `https://www.bilibili.com/favicon.ico`。Google 的 s2 favicon 接口在国内网络常不可达，管理面板图标长期加载失败；改用 B站官方 favicon（实测 HTTP 200），去掉第三方依赖。
+
+### 未改动（大型脚本）
+
+- LinkSwift（571 KB）：超过 200 KiB 阈值，按约定完全不动。
+- GitHub 中文化（最全翻译版）（202 KB）：超过 200 KiB 阈值，按约定完全不动。
+
+### 仓库侧优化
+
+- 精简 `meta/*.meta.js`：剔除 data URI 图标、`@resource`、`@note` 等与版本判断无关的字段，14 个 meta 合计降至 43.3 KB（原约 100 KB）。不影响篡改猴的版本判断。
+- 新增 `tools/optimizations.json`：声明式补丁表，`build_from_export.py` 重建时自动重放，重新导出也不会丢失优化。
+- README 新增「依赖与元数据健康检查」「脚本共存与冲突排查」两章。
+
+
 ## 2026-11-26 — 新增 Bilibili 杜比/8K/HDR 解锁脚本
 
 - **新增**：`Bilibili-Unlock-Dolby-8K-HDR`（AlexLI(tkp206093)，上游 GreasyFork 441403），仓库脚本数 14 → 15。`@namespace` / `@name` 保持原样，覆盖安装不会丢失原有设置；版本号提升为 `2.7.1.1.14`（上游 `2.7.1.1.13`），以便篡改猴把仓库版本识别为更新。

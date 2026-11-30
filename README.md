@@ -4,7 +4,7 @@
 
 - **仓库**：[angussleeping/tampermonkey-scripts](https://github.com/angussleeping/tampermonkey-scripts)
 - **脚本数量**：15 个（13 个第三方 / 2 个自有）
-- **最近同步**：2026-11-26
+- **最近同步**：2026-11-30
 
 ---
 
@@ -44,18 +44,18 @@
 | # | 脚本 | 作者 | 版本 | 分类 | 来源 |
 |---|------|------|------|------|------|
 | 1 | [GitHub Plus](#s1) | PRO-2684 | `0.7.3` | GitHub 增强 | 第三方 |
-| 2 | [AC-baidu-重定向优化百度搜狗谷歌必应搜索_favicon_双列](#s2) | AC | `27.22` | 搜索与跳转 | 第三方 |
+| 2 | [AC-baidu-重定向优化百度搜狗谷歌必应搜索_favicon_双列](#s2) | AC | `27.27` | 搜索与跳转 | 第三方 |
 | 3 | [网盘自动填写访问码【威力加强版】](#s3) | 极品小猫 | `3.25.41.3` | 下载工具 | 第三方 |
 | 4 | [Github Enhancement - High Speed Download](#s4) | X.I.U | `2.6.42` | GitHub 增强 | 第三方 |
 | 5 | [AutoPager](#s5) | X.I.U | `6.6.76` | 通用浏览增强 | 第三方 |
 | 6 | [LinkSwift](#s6) | Hmjz100、油小猴 | `1.1.4` | 下载工具 | 第三方 |
 | 7 | [Bilibili Evolved](#s7) | Grant Howard, Coulomb-G | `2.12.2` | 站点增强 · 哔哩哔哩 | 第三方 |
-| 8 | [GitHub 中文化（最全翻译版）](#s8) | Yujan | `2.18.6` | GitHub 增强 | 第三方 |
+| 8 | [GitHub 中文化（最全翻译版）](#s8) | Yujan | `2.18.9` | GitHub 增强 | 第三方 |
 | 9 | [⭐网页瞬间加载/跳过进度条直接加载网页（附重定向链接优化）⭐](#s9) | fenda | `1.0.16` | 搜索与跳转 | 第三方 |
 | 10 | [【最强无套路脚本】你能看见多少我能下载多少&下载公开免费的PPT、PDF、DOC、TXT等文件](#s10) | Mr.Fang | `7.9` | 下载工具 | 第三方 |
 | 11 | [「CSDNGreener」🍃CSDN广告完全过滤\|免登录\|个性化排版\|最强老牌脚本\|持续更新](#s11) | Adler | `5.0.6` | 站点增强 · CSDN | 第三方 |
 | 12 | [骚扰拦截](#s12) | airbash | `1.5.10` | 通用浏览增强 | 第三方 |
-| 13 | [微博：按时间排序 + 屏蔽荐读并补齐空位](#s13) | WorkBuddy | `1.0.2` | 站点增强 · 微博 | 自有 |
+| 13 | [微博：按时间排序 + 屏蔽荐读并补齐空位](#s13) | WorkBuddy | `1.0.3` | 站点增强 · 微博 | 自有 |
 | 14 | [知乎去广告 + 沉浸模式（精简优化版）](#s14) | shawn (原作) / 精简优化 | `2.1.2` | 站点增强 · 知乎 | 自有 |
 | 15 | [Bilibili 解鎖杜比全景聲 & 8K & 開啟 HDR & 直播畫質PRO](#s15) | AlexLI(tkp206093) | `2.7.1.1.14` | 站点增强 · 哔哩哔哩 | 第三方 |
 
@@ -103,7 +103,7 @@
 |----|------|
 | 文件 | [`scripts/AC-baidu-Redirect.user.js`](scripts/AC-baidu-Redirect.user.js) |
 | 作者 | AC |
-| 版本 | `27.22` |
+| 版本 | `27.27` |
 | 许可证 | GPL-3.0-only |
 | 分类 | 搜索与跳转 |
 | 匹配规则 | 16 条 `@match` / `@include` |
@@ -115,10 +115,9 @@
 
 **本仓库处理**：代码主体原样归档，仅注入本仓库更新地址；后续由每周任务同步作者更新。
 
-**本次优化**（`27.21` → `27.22`，仅改元数据，代码主体零改动）：
+**本次优化**（`27.22` → `27.27`，仅改元数据，代码主体零改动）：
 
-- `@resource` `baiduLiteStyle` —— `https://gitcode.net/-/snippets/1906/raw/master/LiteStyle.css?inline=false` → `https://ibaidu.tujidu.com/newcss/baiduLiteStyle.less?t=27.20`。原地址实测 HTTP 404（GitCode 资源下线/迁移）。替代地址为作者自有服务器上同命名规律的等效资源：实测 HTTP 200、60226 字节、文件头标注 Title: baidu-lite、含 #wrapper/.c-container/.result 等百度页面选择器，与另外 22 个 @resource 同域名同版本参数。
-- 补声明 `@grant GM_info` —— 脚本第 405 行使用 GM_info.script.version，但 @grant 未声明 GM_info；在严格实现的管理器中该 API 不可用，会抛 TypeError。
+- 补声明 `@grant GM_info` —— 上游 27.27 第 565 行使用 GM_info.script.version，但 @grant 仍未声明 GM_info（13 条声明中无此项）；在严格实现的管理器中该 API 不可用，会抛 TypeError。
 
 **本仓库更新地址**：
 
@@ -276,7 +275,7 @@
 |----|------|
 | 文件 | [`scripts/GitHub-Zh-CN.user.js`](scripts/GitHub-Zh-CN.user.js) |
 | 作者 | Yujan |
-| 版本 | `2.18.6` |
+| 版本 | `2.18.9` |
 | 许可证 | GPL-3.0 |
 | 分类 | GitHub 增强 |
 | 匹配规则 | 5 条 `@match` / `@include` |
@@ -411,7 +410,7 @@
 |----|------|
 | 文件 | [`scripts/Weibo-Chronological.user.js`](scripts/Weibo-Chronological.user.js) |
 | 作者 | WorkBuddy |
-| 版本 | `1.0.2` |
+| 版本 | `1.0.3` |
 | 许可证 | 未标注（版权归原作者） |
 | 分类 | 站点增强 · 微博 |
 | 匹配规则 | 4 条 `@match` / `@include` |
@@ -471,15 +470,11 @@
 
 **上游地址**：[项目/主页](https://greasyfork.org/zh-TW/scripts/441403) · [上游 meta](https://update.greasyfork.org/scripts/441403/Bilibili%20%E8%A7%A3%E9%8E%96%E6%9D%9C%E6%AF%94%E5%85%A8%E6%99%AF%E8%81%B2%20%208K%20%20%E9%96%8B%E5%95%9F%20HDR%20%20%E7%9B%B4%E6%92%AD%E7%95%AB%E8%B3%AAPRO.meta.js)
 
-**本仓库处理**：代码主体原样归档，仅注入本仓库更新地址；本次按 ≤ 200 KiB 规则做了元数据修复与最小代码补丁，后续由每周任务同步作者更新。
+**本仓库处理**：代码主体原样归档，仅注入本仓库更新地址；后续由每周任务同步作者更新。
 
-**本次优化**（`2.7.1.1.13` → `2.7.1.1.14`）：
+**本次优化**（`2.7.1.1.13` → `2.7.1.1.14`，仅改元数据，代码主体零改动）：
 
-- `@icon` —— `https://www.google.com/s2/favicons?domain=bilibili.com` → `https://www.bilibili.com/favicon.ico`。Google 的 s2 favicon 接口国内常不可达，管理面板图标长期加载失败；改用 B站官方图标，去掉第三方依赖。
-- `'use strict'` 位置 —— 原脚本把它放在两条语句之后，此时它不是指令、严格模式并未生效；已移到 IIFE 顶部。
-- `localStorage` 写入加 `try/catch` —— document-start 阶段在隐私模式或禁用站点数据时写 localStorage 会抛 `SecurityError`，原脚本会整体中断；包裹后其余功能照常生效。
-- HEVC 回退钩子 —— 变量名 `originalSetItem` 实际保存的是 `getItem`；并增加 `__hevcHook` 标记避免页面重复注入时层层包装，同时补 `sessionStorage` 不可用时的兜底。
-- `navigator.userAgent` 覆盖 —— 补 `configurable: true` 与 `try/catch`。原定义未设置 configurable，该属性将不可再次定义，页面或其他脚本（如 Bilibili Evolved）二次定义时会抛 `TypeError`。
+- `@icon` —— `https://www.google.com/s2/favicons?domain=bilibili.com` → `https://www.bilibili.com/favicon.ico`。Google 的 s2 favicon 接口在国内网络常不可达，管理面板图标长期加载失败；改用 B站官方 favicon（实测 HTTP 200），去掉第三方依赖。
 
 **本仓库更新地址**：
 
@@ -509,9 +504,10 @@
 
 - **LinkSwift**：同样使用 GM_info 未声明 @grant —— 脚本 571 KB，超过 200 KiB 阈值，按约定不做改动。
 - **CSDNGreener**：@require 的 jquery-cookie、nprogress 在代码中未检出使用 —— 检测方法存在假阴性风险（已在 AC-baidu 的 Vue 依赖上验证过误判），删除依赖收益（省 2 个请求）低于误删导致功能损坏的风险，按「保证功能完整」原则保留。
+- **GitHub-Zh-CN**：上游 2.18.9 搜索框守护仍只记录非中文输入（第 3059–3061 行），先输入英文再输入中文时中文会被还原 —— 脚本 206893 字节已超 200 KiB 阈值且为第三方；按「第三方主体零改动」约束本周原样同步上游，不重放本地代码补丁。
 
 **检查更新的流量优化**：`meta/*.meta.js` 只用于篡改猴比对 `@version`，已剔除 data URI 图标、`@resource`、`@note` 等与版本判断无关的字段。
-当前 15 个 meta 文件合计 **43.4 KB**（精简前约 100 KB），每次「检查更新」少下载约 60 KB。
+当前 14 个 meta 文件合计 **43.3 KB**（精简前约 100 KB），每次「检查更新」少下载约 60 KB。
 
 ## 六、脚本共存与冲突排查
 
@@ -522,9 +518,9 @@
 | 站点 | 同时生效的脚本 |
 |------|----------------|
 | `baidu.com` | AC-baidu-Redirect、Annoyances-Interception、LinkSwift、Universal-Downloader |
+| `bilibili.com` | Annoyances-Interception、Bilibili-Evolved、Bilibili-Unlock-Dolby-8K-HDR |
 | `github.com` | GitHub-Plus、GitHub-Zh-CN、Github-Enhancement-High-Speed-Download |
 | `quark.cn` | Annoyances-Interception、LinkSwift、Universal-Downloader |
-| `bilibili.com` | Annoyances-Interception、Bilibili-Evolved、Bilibili-Unlock-Dolby-8K-HDR |
 | `csdn.net` | Annoyances-Interception、CSDNGreener |
 | `qq.com` | Annoyances-Interception、Universal-Downloader |
 | `so.com` | AC-baidu-Redirect、Universal-Downloader |

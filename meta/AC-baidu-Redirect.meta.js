@@ -11,7 +11,7 @@
 // @license    GPL-3.0-only
 // @create     2015-11-25
 // @run-at     document-start
-// @version    27.22
+// @version    27.27
 // @connect    baidu.com
 // @connect    google.com
 // @connect    google.com.hk
@@ -49,7 +49,7 @@
 // @home-url2  https://github.com/langren1353/GM_script
 // @homepageURL  https://greasyfork.org/zh-TW/scripts/14178
 // @copyright  2015-2026, AC
-// @lastmodified  2026-06-18
+// @lastmodified  2026-11-26
 // @feedback-url  https://github.com/langren1353/GM_script
 // @require   https://registry.npmmirror.com/less_browser_fix/4.2.2/files/dist/less.min.js
 // @require   https://registry.npmmirror.com/vue/3.5.26/files/dist/vue.runtime.global.prod.js
@@ -67,8 +67,8 @@
 // @grant    GM_registerMenuCommand
 // @grant    GM_addValueChangeListener
 // @grant    unsafeWindow
-// @grant    GM_info
 // @namespace 1353464539@qq.com
+// @grant        GM_info
 // @updateURL    https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/AC-baidu-Redirect.meta.js
 // @downloadURL  https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/AC-baidu-Redirect.user.js
 // ---------- 本副本由 angussleeping/tampermonkey-scripts 托管 ----------
