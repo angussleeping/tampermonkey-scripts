@@ -10,15 +10,15 @@
 
 ## 一、一次性配置（只做一次）
 
-仓库里的脚本已经把 `@updateURL` / `@downloadURL` 指向本仓库的 jsDelivr CDN 地址（`raw.githubusercontent.com` 在部分网络下会被拦截）。**要让篡改猴改用这个地址，需要你操作一次**：
+仓库里的脚本把 `@updateURL` / `@downloadURL` 指向本仓库的 GitHub raw 地址。**首次改用这个地址需要你操作一次**：
 
-1. 打开篡改猴管理面板 → 「实用工具」→「导入」，选择本仓库 `scripts/` 下的 `.user.js`（或直接把下文的 CDN 下载链接粘进浏览器地址栏安装）；
+1. 打开篡改猴管理面板 → 「实用工具」→「从 URL 安装」，逐个粘贴下文的 `@downloadURL` 地址安装；或用「导入 → 选择文件」批量选择本仓库 `scripts/` 下的 `.user.js`；
 2. 覆盖安装同名脚本即可。**`@namespace` 与 `@name` 均保持原样**，篡改猴会识别为同一个脚本，你原有的菜单设置与 `GM_setValue` 数据不会丢失；
-3. 之后每周任务提交新版本时，篡改猴会自动检测到版本号变化并更新（也可在管理面板点「检查更新」手动触发）。
+3. 之后每周任务提交新版本时，篡改猴会自动检测到版本号变化并更新；手动触发更新检查可从浏览器工具栏的篡改猴图标弹窗启动。
 
-> 每个脚本有两个地址：`@updateURL` 指向 `meta/` 下轻量的 `.meta.js`（只含元数据，用于检查版本），`@downloadURL` 指向 `scripts/` 下完整的 `.user.js`，两者都走 jsDelivr：
-> `https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/<文件名>.meta.js` 与 `https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/<文件名>.user.js`
-> jsDelivr 对 `@master` 分支引用有约 12 小时缓存，推送后最长需等待半天才能被「检查更新」看到；急用时可用 raw 地址手动安装。
+> 每个脚本有两个地址：`@updateURL` 指向 `meta/` 下轻量的 `.meta.js`（只含元数据，用于检查版本），`@downloadURL` 指向 `scripts/` 下完整的 `.user.js`，两者都走 GitHub raw：
+> `https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/<文件名>.meta.js` 与 `https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/<文件名>.user.js`
+> 2026-12-02 实测本仓库路径的 raw 地址 HTTP 200、响应 `cache-control: max-age=300`（5 分钟），推送后数分钟内即可被检查更新感知；此前使用的 jsDelivr `@master` 地址返回 `max-age=604800`（浏览器缓存 7 天），会让篡改猴长期读到旧版本号、收不到更新，故已弃用。若在某些网络下 raw 不可达，可临时改用 jsDelivr 镜像应急，但需接受其缓存延迟。
 
 ## 二、每周自动更新机制
 
@@ -91,8 +91,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/GitHub-Plus.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/GitHub-Plus.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/GitHub-Plus.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/GitHub-Plus.user.js
 ```
 
 <a id="s2"></a>
@@ -122,8 +122,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/AC-baidu-Redirect.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/AC-baidu-Redirect.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/AC-baidu-Redirect.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/AC-baidu-Redirect.user.js
 ```
 
 <a id="s3"></a>
@@ -149,8 +149,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Pan-Auto-Fill-Code.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Pan-Auto-Fill-Code.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Pan-Auto-Fill-Code.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Pan-Auto-Fill-Code.user.js
 ```
 
 <a id="s4"></a>
@@ -176,8 +176,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Github-Enhancement-High-Speed-Download.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Github-Enhancement-High-Speed-Download.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Github-Enhancement-High-Speed-Download.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Github-Enhancement-High-Speed-Download.user.js
 ```
 
 <a id="s5"></a>
@@ -203,8 +203,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/AutoPager.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/AutoPager.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/AutoPager.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/AutoPager.user.js
 ```
 
 <a id="s6"></a>
@@ -230,8 +230,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/LinkSwift.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/LinkSwift.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/LinkSwift.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/LinkSwift.user.js
 ```
 
 <a id="s7"></a>
@@ -263,8 +263,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Bilibili-Evolved.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Bilibili-Evolved.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Bilibili-Evolved.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Bilibili-Evolved.user.js
 ```
 
 <a id="s8"></a>
@@ -290,8 +290,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/GitHub-Zh-CN.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/GitHub-Zh-CN.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/GitHub-Zh-CN.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/GitHub-Zh-CN.user.js
 ```
 
 <a id="s9"></a>
@@ -317,8 +317,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Skip-Progress-Bar.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Skip-Progress-Bar.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Skip-Progress-Bar.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Skip-Progress-Bar.user.js
 ```
 
 <a id="s10"></a>
@@ -344,8 +344,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Universal-Downloader.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Universal-Downloader.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Universal-Downloader.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Universal-Downloader.user.js
 ```
 
 <a id="s11"></a>
@@ -371,8 +371,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/CSDNGreener.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/CSDNGreener.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/CSDNGreener.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/CSDNGreener.user.js
 ```
 
 <a id="s12"></a>
@@ -398,8 +398,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Annoyances-Interception.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Annoyances-Interception.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Annoyances-Interception.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Annoyances-Interception.user.js
 ```
 
 <a id="s13"></a>
@@ -423,8 +423,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Weibo-Chronological.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Weibo-Chronological.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Weibo-Chronological.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Weibo-Chronological.user.js
 ```
 
 <a id="s14"></a>
@@ -448,8 +448,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Zhihu-AdClean-Focus.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Zhihu-AdClean-Focus.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Zhihu-AdClean-Focus.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Zhihu-AdClean-Focus.user.js
 ```
 
 <a id="s15"></a>
@@ -479,8 +479,8 @@
 **本仓库更新地址**：
 
 ```
-检查更新 (@updateURL)   : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Bilibili-Unlock-Dolby-8K-HDR.meta.js
-下载代码 (@downloadURL) : https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Bilibili-Unlock-Dolby-8K-HDR.user.js
+检查更新 (@updateURL)   : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Bilibili-Unlock-Dolby-8K-HDR.meta.js
+下载代码 (@downloadURL) : https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Bilibili-Unlock-Dolby-8K-HDR.user.js
 ```
 
 ---

@@ -11,8 +11,8 @@
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
 // @grant        GM_unregisterMenuCommand
-// @updateURL    https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Zhihu-AdClean-Focus.meta.js
-// @downloadURL  https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Zhihu-AdClean-Focus.user.js
+// @updateURL    https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Zhihu-AdClean-Focus.meta.js
+// @downloadURL  https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Zhihu-AdClean-Focus.user.js
 // ---------- 本副本由 angussleeping/tampermonkey-scripts 托管 ----------
 // 上游原地址: (无，本站原创/本地脚本)
 // 托管仓库:   https://github.com/angussleeping/tampermonkey-scripts

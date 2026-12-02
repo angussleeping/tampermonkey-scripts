@@ -2,6 +2,16 @@
 
 每周自动任务会在此追加记录：上游版本变化、优化项、新增/移除脚本。
 
+## 2026-12-02 — 更新地址迁回 GitHub raw（15 个脚本，需重新安装一次）
+
+- **变更**：全部 15 个脚本的 `@updateURL` / `@downloadURL` 由 `cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/...` 改回 `https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/...`；同步覆盖 15 个 `meta/*.meta.js`、`scripts-manifest.json` 的 `raw_base` / `meta_base`、`tools/build_from_export.py` 的 `RAW_BASE` / `META_BASE` 与 README 生成模板，确保下周自动任务不再写回 jsDelivr。
+- **原因**：2026-12-02 实测 jsDelivr `@master` 响应 `cache-control: public, max-age=604800, s-maxage=43200`（浏览器缓存 7 天），而 GitHub raw 同路径响应 `max-age=300`（5 分钟）。11-30 同步后浏览器仍停留在旧版本（微博 `1.0.2`、AC-baidu `27.22`、GitHub 中文化 `2.18.6`），即每天的检查命中本地旧缓存、读不到新 `@version`，自动安装与更新提示均未触发。改回 raw 可根治该延迟，并恢复任务固定上下文规定的原始地址规则。
+- **未改动**：15 个脚本的 `@version` 全部保持不变（本次为托管地址迁移，非功能或上游版本变更，第三方版本号继续与上游一致）；脚本主体代码零改动；`@require` / `@icon` 中的 jsDelivr 依赖镜像（Bilibili-Evolved 的 lodash 与图标）保持原样，与本仓库更新地址无关。历史变更记录（含 11-24 迁移到 jsDelivr 的说明）保留原样，不追改。
+- **需用户手动处理**：已安装脚本内的 `@updateURL` 是安装时写死的，必须**重新安装全部 15 个脚本**才能改用新地址；可用篡改猴「实用工具 → 从 URL 安装」逐个粘贴 `@downloadURL`，或用「导入 → 选择文件」批量选择仓库 `scripts/` 下的 `.user.js`。安装后刷新目标页面生效。
+- **限制**：README 曾记录 `raw.githubusercontent.com` 在部分网络被拦截（2026-11-24）；本机 2026-12-02 实测本仓库路径 15 个 meta 与 15 个 user.js 均 HTTP 200。若后续在受限网络下 raw 不可达，可临时用 jsDelivr 镜像应急，但需接受其 7 天缓存延迟。
+- **校验**：15/15 `node --check`；15 个 meta 与 user.js 的 `@version` 一致；全仓库产物与工具链无 jsDelivr 更新地址残留；推送后对 30 个 raw 地址做 HTTP 200 与内容复核。
+
+
 ## 2026-11-30 — 每周闭环：上游同步、优化与校验
 
 - **上游核对**：13 个第三方脚本全部拉取成功，无网络失败项。2 个确认有新版：`AC-baidu-Redirect` `27.20 → 27.27`、`GitHub 中文化（最全翻译版）` `2.18.4 → 2.18.9`；其余 11 个与上游基线一致。本周本机 `raw.githubusercontent.com`、`cdn.jsdelivr.net`、`update.greasyfork.org`、`scriptcat.org` 均可达（Windows schannel 需 `--ssl-no-revoke` 关闭证书吊销检查，否则报 `CRYPT_E_NO_REVOCATION_CHECK`）。

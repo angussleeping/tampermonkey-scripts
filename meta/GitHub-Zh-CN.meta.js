@@ -28,8 +28,8 @@
 // @connect      open.bigmodel.cn
 // @run-at       document-idle
 // @license      GPL-3.0
-// @updateURL    https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/GitHub-Zh-CN.meta.js
-// @downloadURL  https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/GitHub-Zh-CN.user.js
+// @updateURL    https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/GitHub-Zh-CN.meta.js
+// @downloadURL  https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/GitHub-Zh-CN.user.js
 // ---------- 本副本由 angussleeping/tampermonkey-scripts 托管 ----------
 // 上游原地址: https://update.greasyfork.org/scripts/602755/GitHub%20%E4%B8%AD%E6%96%87%E5%8C%96%EF%BC%88%E6%9C%80%E5%85%A8%E7%BF%BB%E8%AF%91%E7%89%88%EF%BC%89.meta.js
 // 托管仓库:   https://github.com/angussleeping/tampermonkey-scripts

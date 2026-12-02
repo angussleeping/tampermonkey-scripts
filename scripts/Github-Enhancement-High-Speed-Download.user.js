@@ -26,8 +26,8 @@
 // @namespace    https://greasyfork.org/scripts/412245
 // @supportURL   https://github.com/XIU2/UserScript
 // @homepageURL  https://github.com/XIU2/UserScript
-// @updateURL    https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Github-Enhancement-High-Speed-Download.meta.js
-// @downloadURL  https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Github-Enhancement-High-Speed-Download.user.js
+// @updateURL    https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Github-Enhancement-High-Speed-Download.meta.js
+// @downloadURL  https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Github-Enhancement-High-Speed-Download.user.js
 // ---------- 本副本由 angussleeping/tampermonkey-scripts 托管 ----------
 // 上游原地址: https://update.greasyfork.org/scripts/412245/Github%20%E5%A2%9E%E5%BC%BA%20-%20%E9%AB%98%E9%80%9F%E4%B8%8B%E8%BD%BD.meta.js
 // 托管仓库:   https://github.com/angussleeping/tampermonkey-scripts

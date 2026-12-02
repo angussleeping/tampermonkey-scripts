@@ -97,8 +97,8 @@
 // @compatible	      Firefox
 // @compatible	      Safari
 // @compatible	      Opera
-// @updateURL    https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/LinkSwift.meta.js
-// @downloadURL  https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/LinkSwift.user.js
+// @updateURL    https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/LinkSwift.meta.js
+// @downloadURL  https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/LinkSwift.user.js
 // ---------- 本副本由 angussleeping/tampermonkey-scripts 托管 ----------
 // 上游原地址: https://scriptcat.org/scripts/code/1604/LinkSwift.user.js
 // 托管仓库:   https://github.com/angussleeping/tampermonkey-scripts

@@ -28,8 +28,8 @@ import datetime
 
 REPO = "angussleeping/tampermonkey-scripts"
 BRANCH = "master"
-RAW_BASE = "https://cdn.jsdelivr.net/gh/%s@%s/scripts/" % (REPO, BRANCH)
-META_BASE = "https://cdn.jsdelivr.net/gh/%s@%s/meta/" % (REPO, BRANCH)
+RAW_BASE = "https://raw.githubusercontent.com/%s/%s/scripts/" % (REPO, BRANCH)
+META_BASE = "https://raw.githubusercontent.com/%s/%s/meta/" % (REPO, BRANCH)
 REPO_URL = "https://github.com/" + REPO
 
 # 按导出顺序给出稳定、可读、无特殊字符的文件名
@@ -475,15 +475,15 @@ def write_readme(root, doc):
     L.append('')
     L.append('## 一、一次性配置（只做一次）')
     L.append('')
-    L.append('仓库里的脚本已经把 `@updateURL` / `@downloadURL` 指向本仓库的 jsDelivr CDN 地址（`raw.githubusercontent.com` 在部分网络下会被拦截）。**要让篡改猴改用这个地址，需要你操作一次**：')
+    L.append('仓库里的脚本把 `@updateURL` / `@downloadURL` 指向本仓库的 GitHub raw 地址。**首次改用这个地址需要你操作一次**：')
     L.append('')
-    L.append('1. 打开篡改猴管理面板 → 「实用工具」→「导入」，选择本仓库 `scripts/` 下的 `.user.js`（或直接把下文的 CDN 下载链接粘进浏览器地址栏安装）；')
+    L.append('1. 打开篡改猴管理面板 → 「实用工具」→「从 URL 安装」，逐个粘贴下文的 `@downloadURL` 地址安装；或用「导入 → 选择文件」批量选择本仓库 `scripts/` 下的 `.user.js`；')
     L.append('2. 覆盖安装同名脚本即可。**`@namespace` 与 `@name` 均保持原样**，篡改猴会识别为同一个脚本，你原有的菜单设置与 `GM_setValue` 数据不会丢失；')
-    L.append('3. 之后每周任务提交新版本时，篡改猴会自动检测到版本号变化并更新（也可在管理面板点「检查更新」手动触发）。')
+    L.append('3. 之后每周任务提交新版本时，篡改猴会自动检测到版本号变化并更新；手动触发更新检查可从浏览器工具栏的篡改猴图标弹窗启动。')
     L.append('')
-    L.append('> 每个脚本有两个地址：`@updateURL` 指向 `meta/` 下轻量的 `.meta.js`（只含元数据，用于检查版本），`@downloadURL` 指向 `scripts/` 下完整的 `.user.js`，两者都走 jsDelivr：')
-    L.append('> `https://cdn.jsdelivr.net/gh/%s@%s/meta/<文件名>.meta.js` 与 `https://cdn.jsdelivr.net/gh/%s@%s/scripts/<文件名>.user.js`' % (REPO, BRANCH, REPO, BRANCH))
-    L.append('> jsDelivr 对 `@master` 分支引用有约 12 小时缓存，推送后最长需等待半天才能被「检查更新」看到；急用时可用 raw 地址手动安装。')
+    L.append('> 每个脚本有两个地址：`@updateURL` 指向 `meta/` 下轻量的 `.meta.js`（只含元数据，用于检查版本），`@downloadURL` 指向 `scripts/` 下完整的 `.user.js`，两者都走 GitHub raw：')
+    L.append('> `' + META_BASE + '<文件名>.meta.js` 与 `' + RAW_BASE + '<文件名>.user.js`')
+    L.append('> 2026-12-02 实测本仓库路径的 raw 地址 HTTP 200、响应 `cache-control: max-age=300`（5 分钟），推送后数分钟内即可被检查更新感知；此前使用的 jsDelivr `@master` 地址返回 `max-age=604800`（浏览器缓存 7 天），会让篡改猴长期读到旧版本号、收不到更新，故已弃用。若在某些网络下 raw 不可达，可临时改用 jsDelivr 镜像应急，但需接受其缓存延迟。')
     L.append('')
     L.append('## 二、每周自动更新机制')
     L.append('')

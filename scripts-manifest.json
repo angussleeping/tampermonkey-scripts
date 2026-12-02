@@ -1,8 +1,8 @@
 {
   "repo": "angussleeping/tampermonkey-scripts",
   "branch": "master",
-  "raw_base": "https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/",
-  "meta_base": "https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/",
+  "raw_base": "https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/",
+  "meta_base": "https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/",
   "repo_url": "https://github.com/angussleeping/tampermonkey-scripts",
   "export_source": "篡改猴脚本集合.txt",
   "generated_at": "2026-11-30",

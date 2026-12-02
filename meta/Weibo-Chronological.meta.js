@@ -11,8 +11,8 @@
 // @icon         https://weibo.com/favicon.ico
 // @grant        none
 // @run-at       document-end
-// @updateURL    https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/meta/Weibo-Chronological.meta.js
-// @downloadURL  https://cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/scripts/Weibo-Chronological.user.js
+// @updateURL    https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/Weibo-Chronological.meta.js
+// @downloadURL  https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/Weibo-Chronological.user.js
 // ---------- 本副本由 angussleeping/tampermonkey-scripts 托管 ----------
 // 上游原地址: (无，本站原创/本地脚本)
 // 托管仓库:   https://github.com/angussleeping/tampermonkey-scripts
