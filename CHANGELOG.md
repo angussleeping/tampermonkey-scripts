@@ -2,6 +2,56 @@
 
 每周自动任务会在此追加记录：上游版本变化、优化项、新增/移除脚本。
 
+## 2026-12-07 — 每周闭环：上游同步、优化与校验
+
+- **上游核对**：13 个第三方脚本全部拉取成功，无网络失败项（`update.greasyfork.org` / `scriptcat.org` / `raw.githubusercontent.com` 均 HTTP 200；Windows schannel 需 `--ssl-no-revoke` 关闭证书吊销检查）。2 个确认有新版：`AC-baidu-Redirect` `27.27 → 27.28`、`【最强无套路脚本】…（Universal-Downloader）` `7.8 → 7.9`；其余 11 个与上游基线一致。
+- **同步**：两个新版按 `tools/build_from_export.py` 规则拉取上游完整 `user.js`，仅注入本仓库 `@updateURL` / `@downloadURL` 与来源注释；`@namespace` / `@name` / `@author` / `@license` 全部保持上游原值，脚本主体与上游逐字符一致（已逐文件校验）。同步覆盖对应 `meta/*.meta.js`。
+  - `AC-baidu-Redirect`：采用上游版本号 `27.28`。上游 27.28 仍使用 `GM_info.script.version` 却未声明，保留补声明 `@grant GM_info`（声明式补丁表自动重放）。
+  - `Universal-Downloader`：上游版本号 `7.9` 与仓库此前已 bump 的本地版本 `7.9` 相同，若直接采用将导致 `@version` 不变、篡改猴收不到更新；按「严格递增」规则取本地版本末位 `+1` 为 **`7.10`**，是本周唯一偏离「采用上游版本号」的处理。`original_version` 记为上游 `7.9`。
+- **自有脚本优化**（均通过 `node --check`）：
+  - `Weibo-Chronological` `1.0.3 → 1.0.4`：新增全局初始化幂等标记 `__wbChronologicalInitialized`。此前仅隐藏样式幂等，同一文档被重复注入时会叠加多个 `MutationObserver`、15s 兜底定时器与 `history.pushState` 包装层；现在只初始化一次。
+  - `Zhihu-AdClean-Focus` `2.1.2 → 2.1.3`：新增全局初始化幂等标记 `__zhihuAdCleanFocusInitialized`。`menuId` 为局部变量，重复注入时第二次无法注销第一次注册的菜单，会残留两份「沉浸模式」菜单项；现在只初始化一次。
+- **第三方只读检查**：去重后 57 条 `@require` / `@resource` / `@icon` 外部地址实测 **全部 HTTP 200**；无跨脚本 `GM_*Value` 键名冲突、无菜单标题冲突。`LinkSwift` 存在 2 条重复 `@match`（`*://pan.baidu.com/disk/timeline*`、`*://yun.baidu.com/disk/timeline*`），该脚本 571 KB 属大型第三方，删除收益（2 条冗余规则）低于触发用户更新的代价，按「无把握保持原样」记录不改。另有 7 条「声明但未检出使用」的 `@grant`，因存在动态调用可能，不作改动。
+- **新增 / 移除脚本**：桌面导出文件 `篡改猴脚本集合.txt` 仍缺失，改用篡改猴扩展 LevelDB 兜底比对；最新写入快照 `000105.log`（2026-12-01）中脚本名与 manifest 一致，「未匹配」项均为已知脚本因二进制块中 `@name` 提取带入后续行造成的噪声，其余候选仅见于 11-24 的旧 `.ldb` 历史快照。**无新增、无移除**，脚本数保持 15（13 第三方 / 2 自有）；无需用户从仓库重新导入。
+- **校验**：15/15 `node --check`；15 个 `meta.js` 的 `@version` 与对应 `user.js`、manifest 完全一致；`updateURL` / `downloadURL` 均指向本仓库 `raw.githubusercontent.com`；`git diff` 确认 2 个同步脚本主体相对上游零改动、其余 11 个第三方主体相对 `HEAD` 零改动，`@namespace` / `@name` / `@author` / `@license` 全部保留。上游检查、依赖检查、语法检查均无失败项。
+- **需用户手动处理**：无（本周无新增脚本、无地址迁移）。篡改猴会通过 `@updateURL` 检测 `@version` 变化自动更新 4 个脚本。
+- **说明**：下方同日期段落由 `tools/apply_optimizations.py` 按声明式补丁表自动汇总，复述的是历史补丁明细，并非本周新增改动；本周实际变更以本段为准。
+
+## 2026-12-07 — 第三方脚本元数据审查与优化
+
+按「> 200 KiB 视为大型脚本、只跟随上游不改代码」的阈值，对 13 个第三方脚本做了依赖与元数据的实证检查（HTTP 实测 + 代码行号比对）。
+
+### GitHub Plus（`0.7.2` → `0.7.3`）
+
+- `@icon`：`http://github.com/favicon.ico` → `https://github.com/favicon.ico`。图标为明文 http，在 https 页面属混合内容，可能被浏览器阻止加载。
+- 补声明 `@grant GM_info`：脚本第 448 行使用 const { name, version } = GM_info.script，但 @grant 未声明 GM_info。
+
+### AC-baidu-重定向优化百度搜狗谷歌必应搜索_favicon_双列（`27.27` → `27.28`）
+
+- 补声明 `@grant GM_info`：上游 27.27 第 565 行使用 GM_info.script.version，但 @grant 仍未声明 GM_info（13 条声明中无此项）；在严格实现的管理器中该 API 不可用，会抛 TypeError。
+
+### Bilibili Evolved（`2.12.0` → `2.12.2`）
+
+- `@require`：`https://raw.githubusercontent.com/lodash/lodash/4.17.21/dist/lodash.min.js#sha256=a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9` → `https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js#sha256=a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9`。raw.githubusercontent.com 在本机实测 HTTP 500（被墙），lodash 加载失败会导致篡改猴放弃注入整个脚本，表现为 Edge 中哔哩哔哩页面完全没有 Bilibili Evolved 面板。jsDelivr 镜像实测 HTTP 200，SHA-256 与 @require 声明的 a9705dfc… 完全一致，功能与校验强度不变。
+- `@icon`：`https://raw.githubusercontent.com/the1812/Bilibili-Evolved/preview/images/logo-small.png` → `https://cdn.jsdelivr.net/gh/the1812/Bilibili-Evolved@preview/images/logo-small.png`。同域名被墙，图标 404/超时；仅影响脚本管理面板图标，换成 jsDelivr 镜像无副作用。
+- `@icon64`：`https://raw.githubusercontent.com/the1812/Bilibili-Evolved/preview/images/logo.png` → `https://cdn.jsdelivr.net/gh/the1812/Bilibili-Evolved@preview/images/logo.png`。同上。
+
+### Bilibili 解鎖杜比全景聲 & 8K & 開啟 HDR & 直播畫質PRO（`2.7.1.1.13` → `2.7.1.1.14`）
+
+- `@icon`：`https://www.google.com/s2/favicons?domain=bilibili.com` → `https://www.bilibili.com/favicon.ico`。Google 的 s2 favicon 接口在国内网络常不可达，管理面板图标长期加载失败；改用 B站官方 favicon（实测 HTTP 200），去掉第三方依赖。
+
+### 未改动（大型脚本）
+
+- LinkSwift（571 KB）：超过 200 KiB 阈值，按约定完全不动。
+- GitHub 中文化（最全翻译版）（205 KB）：超过 200 KiB 阈值，按约定完全不动。
+
+### 仓库侧优化
+
+- 精简 `meta/*.meta.js`：剔除 data URI 图标、`@resource`、`@note` 等与版本判断无关的字段，14 个 meta 合计降至 43.4 KB（原约 100 KB）。不影响篡改猴的版本判断。
+- 新增 `tools/optimizations.json`：声明式补丁表，`build_from_export.py` 重建时自动重放，重新导出也不会丢失优化。
+- README 新增「依赖与元数据健康检查」「脚本共存与冲突排查」两章。
+
+
 ## 2026-12-02 — 更新地址迁回 GitHub raw（15 个脚本，需重新安装一次）
 
 - **变更**：全部 15 个脚本的 `@updateURL` / `@downloadURL` 由 `cdn.jsdelivr.net/gh/angussleeping/tampermonkey-scripts@master/...` 改回 `https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/...`；同步覆盖 15 个 `meta/*.meta.js`、`scripts-manifest.json` 的 `raw_base` / `meta_base`、`tools/build_from_export.py` 的 `RAW_BASE` / `META_BASE` 与 README 生成模板，确保下周自动任务不再写回 jsDelivr。

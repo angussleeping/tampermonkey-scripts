@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         微博：按时间排序 + 屏蔽荐读并补齐空位
 // @namespace    https://workbuddy.cn/userscripts
-// @version      1.0.3
+// @version      1.0.4
 // @description  自动切到「最新微博」按实际时间排序；隐藏信息流中的「荐读」卡片，并让下方微博自动上移、补齐空位
 // @author       WorkBuddy
 // @match        https://weibo.com/*
@@ -20,6 +20,14 @@
 
 (function () {
     'use strict';
+
+    // v1.0.4：整体初始化幂等保护。篡改猴在重复安装 / 手动重新执行等场景下，
+    //         会在同一文档注入本脚本多次；此前只有隐藏样式是幂等的，会叠加出多个
+    //         MutationObserver、15s 兜底定时器与 history.pushState 包装层。
+    //         这里用全局标记保证同一文档只初始化一次（样式、观察者、定时器、history hook 均只建一份）。
+    var INIT_FLAG = '__wbChronologicalInitialized';
+    if (window[INIT_FLAG]) return;
+    window[INIT_FLAG] = true;
 
     // v1.0.1：切换与隐藏统一由 MutationObserver 事件驱动（400ms 节流），
     //         仅保留 15s 低频兜底；SPA 导航后立即重试切换，去除 1s / 4s 双高频轮询。

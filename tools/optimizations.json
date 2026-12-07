@@ -1,7 +1,7 @@
 {
   "_note": "脚本优化补丁表。build_from_export.py / apply_optimizations.py 重建与同步时自动重放，避免从篡改猴重新导出后丢失。仅允许对不超过 200 KiB 的脚本改元数据（replace_meta / add_grant）与做最小代码补丁（replace_code）；> 200 KiB 的脚本只跟随上游、不改代码。",
   "version": 1,
-  "updated_at": "2026-11-30",
+  "updated_at": "2026-12-07",
   "policy": {
     "large_script_threshold_bytes": 204800,
     "large_script_note": "字节数 > 204800（200 KiB）视为大型成熟项目：每周仍核对上游版本，有更新则原样同步，但不在本地修改代码。",
@@ -33,7 +33,7 @@
       ]
     },
     "AC-baidu-Redirect": {
-      "version_bump": "27.27",
+      "version_bump": "27.28",
       "add_grant": [
         "GM_info"
       ],
@@ -87,6 +87,9 @@
           "reason": "原定义未设置 configurable，navigator.userAgent 变为不可再定义属性，页面或其他脚本（如 Bilibili Evolved）二次定义时会抛 TypeError；补 configurable:true 并加 try/catch。"
         }
       ]
+    },
+    "Universal-Downloader": {
+      "version_bump": "7.10"
     }
   },
   "meta_slim": {

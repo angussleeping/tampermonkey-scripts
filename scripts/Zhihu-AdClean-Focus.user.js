@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         知乎去广告 + 沉浸模式（精简优化版）
 // @namespace    http://tampermonkey.net/
-// @version      2.1.2
+// @version      2.1.3
 // @description  基于 shawn 的 killZhihuAd 1.4 精简优化：只保留去广告与沉浸模式，去除 jQuery 依赖与高频定时器，改用 CSS 规则 + 语义选择器适配新版知乎。选择器已按登录态页面与知乎美化 1.5.24 校验。屏蔽文章/视频/站外直链由「知乎增强」负责，两者可共存。
 // @author       shawn (原作) / 精简优化
 // @icon         https://www.zhihu.com/static/favicon.ico
@@ -50,10 +50,19 @@
  * v2.1.1（每周维护）
  *   - 样式注入改为幂等：复用已存在的 #zhihu-adclean-style，避免重复执行时堆叠多份规则
  *   - 菜单注册前校验 GM 菜单 API 是否存在，兼容不支持菜单的脚本管理器
+ *
+ * v2.1.3（每周维护）
+ *   - 整体初始化幂等保护：menuId 为局部变量，同一文档重复注入时第二次无法注销
+ *     第一次注册的菜单，会残留两份「沉浸模式」菜单项；加全局标记后只初始化一次
  */
 
 (function () {
     'use strict';
+
+    // v2.1.3：整体初始化幂等保护，避免同一文档重复注入时出现两份菜单。
+    var INIT_FLAG = '__zhihuAdCleanFocusInitialized';
+    if (window[INIT_FLAG]) return;
+    window[INIT_FLAG] = true;
 
     // ---- 1. 中间页直跳（原脚本独有，知乎增强不覆盖 link.zhihu.com） ----
     if (location.hostname === 'link.zhihu.com') {
