@@ -2,7 +2,7 @@
 // @name         GitHub Plus
 // @name:zh-CN   GitHub 增强
 // @namespace    http://tampermonkey.net/
-// @version      0.7.3
+// @version      0.7.4
 // @description  Enhance GitHub with additional features.
 // @description:zh-CN 为 GitHub 增加额外的功能。
 // @author       PRO-2684
@@ -20,11 +20,11 @@
 // @grant        GM_addElement
 // @grant        GM_getResourceText
 // @grant        unsafeWindow
-// @grant        GM_info
 // @require      https://codeberg.org/PRO-2684/GM_config/releases/download/v1.2.3/config.min.js#sha256=9ba64cb2d9c9e7fb6436db4c8513aa8bab1e87928ca6479c5be1af88a3308449
 // @resource     catppuccin-associations https://codeberg.org/PRO-2684/gadgets/raw/branch/main/github_plus/catppuccin/associations.json
 // @resource     catppuccin-icons https://codeberg.org/PRO-2684/gadgets/raw/branch/main/github_plus/catppuccin/icons.json
 // @resource     catppuccin-palette https://codeberg.org/PRO-2684/gadgets/raw/branch/main/github_plus/catppuccin/palette.json
+// @grant        GM_info
 // @updateURL    https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/GitHub-Plus.meta.js
 // @downloadURL  https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/GitHub-Plus.user.js
 // ---------- 本副本由 angussleeping/tampermonkey-scripts 托管 ----------
@@ -32,450 +32,8 @@
 // 托管仓库:   https://github.com/angussleeping/tampermonkey-scripts
 // ==/UserScript==
 
-/** @import { StyleDefinition, StyleSheetOptions, StyleSheetModule, FeatureLifecycleOptions, FeatureLifecycleModule } from "./ghp.types" */
-
 (function () {
     "use strict";
-
-    /**
-     * @param {StyleSheetOptions} options
-     * @returns {StyleSheetModule}
-     */
-    function createStyleSheetModule({
-        document,
-        ready,
-        settings,
-        idPrefix,
-        catppuccinPalette,
-    }) {
-        const conditionalStyles = {
-            "code.cursorBlink":
-                "[data-testid='navigation-cursor'] { animation: blink 1s step-end infinite; }",
-            "code.cursorAnimation":
-                "[data-testid='navigation-cursor'] { transition: top 0.1s ease-in-out, left 0.1s ease-in-out; }",
-            "code.fullWidth":
-                "#copilot-button-positioner { padding-right: 0; }",
-            "code.hideReadonlyTip":
-                "[class^='CodeBlob-module__cursorContainer__'] .position-absolute.color-bg-subtle { display: none; }",
-            "appearance.stickyAvatar": `
-                .pull-discussion-timeline .TimelineItem-avatar {
-                    position: relative;
-                    margin-left: -40px;
-                    left: -32px;
-                    & > a[data-hovercard-type='user'], & > a[href^="/apps/"], & > img.avatar {
-                        position: sticky;
-                        top: 5em;
-                    }
-                }
-                #issue-timeline [class*='Avatar-module__avatarOuter__'] {
-                    position: sticky;
-                    top: 3em;
-                }
-                [data-testid='issue-viewer-issue-container'] [class*='Avatar-module__avatarOuter__'] {
-                    position: sticky;
-                    top: 4em;
-                }
-            `,
-            "appearance.stickyMore": `
-                .react-issue-body [class^='IssueBodyHeader-module__IssueBodyHeaderContainer__'],
-                .react-issue-comment [data-testid="comment-header"]
-                { position: sticky; top: 4em; z-index: 1; backdrop-filter: brightness(0.1); }
-                .timeline-comment-group .timeline-comment-header
-                { position: sticky; top: 5em; z-index: 1; backdrop-filter: brightness(0.1); }`,
-            "appearance.hideHeaderUnderline":
-                ".markdown-heading > .heading-element { border-bottom: none; }",
-            "appearance.visibleDetails": `
-                .markdown-body details {
-                    padding: 0 1em;
-                    border: 1px solid var(--borderColor-default,var(--color-border-default));
-                    border-radius: 0.5em;
-
-                    > summary {
-                        padding: 0.5em 1em;
-                        margin: 0 -1em;
-                    }
-
-                    &:open > summary {
-                        margin: 0 -1em 1em -1em;
-                        border-bottom: 1px dashed var(--borderColor-default,var(--color-border-default));
-                    }
-                }
-            `,
-            "appearance.customMenuIcon": `
-                [data-testid="top-nav-left"] button[data-component="IconButton"] span.ghp-custom-menu-icon {
-                    width: var(--base-size-16);
-                    height: var(--base-size-16);
-                    font-size: var(--text-title-size-medium);
-                    justify-content: center;
-                    align-items: center;
-                    display: inline-flex;
-                }
-            `,
-        };
-        const enumStyles = {
-            "appearance.dashboard": [
-                "",
-                "/* Hide Copilot */ #dashboard > .news > .copilotPreview__container { display: none; }",
-                "/* Hide Feed */ #dashboard > .news > feed-container { display: none; }",
-                `/* Mobile-Like */
-                .application-main > div > aside[aria-label="Account context"] {
-                    display: block !important;
-                }
-                #dashboard > .news {
-                    > .copilotPreview__container { display: none; }
-                    > feed-container { display: none; }
-                    > .d-block.d-md-none { display: block !important; }
-                }`,
-            ],
-            "appearance.leftSidebar": [
-                "",
-                "/* Hidden */ .application-main .feed-background > aside.feed-left-sidebar { display: none; }",
-            ],
-            "appearance.rightSidebar": [
-                "",
-                "/* Hide 'Latest changes' */ aside.feed-right-sidebar > .dashboard-changelog { display: none; }",
-                "/* Hide 'Explore repositories' */ aside.feed-right-sidebar > [aria-label='Explore repositories'] { display: none; }",
-                "/* Hide Completely */ aside.feed-right-sidebar { display: none; }",
-            ],
-        };
-        const fixedStyles = {
-            "catppuccin-icons-hide":
-                ".ghp-catppuccin-icon + svg.octicon { display: none; }",
-            "extended-repo-info":
-                ".ghp-extended-repo-info { color: var(--fgColor-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
-            release: `
-                @media (min-width: 1012px) {
-                    .ghp-release-asset .col-lg-6 { width: 40%; }
-                }
-                .nowrap {
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
-                }
-                .ghp-release-asset {
-                    background: linear-gradient(to right, var(--bgColor-accent-muted) var(--percent, 0%), transparent 0);
-                }
-            `,
-        };
-        const flavors = ["default", "latte", "frappe", "macchiato", "mocha"];
-        /** @type {StyleDefinition[]} */
-        const definitions = [
-            ...Object.entries(conditionalStyles).map(([setting, css]) => ({
-                id: setting,
-                setting,
-                render: () => css,
-                disabled: (value) => !value,
-            })),
-            ...Object.entries(enumStyles).map(([setting, choices]) => ({
-                id: setting,
-                setting,
-                render(value) {
-                    const index = /** @type {number} */ (value);
-                    if (!(index in choices))
-                        throw new RangeError(`Invalid value for ${setting}`);
-                    return choices[index];
-                },
-            })),
-            ...Object.entries(fixedStyles).map(([id, css]) => ({
-                id,
-                render: () => css,
-            })),
-            {
-                id: "tabSize",
-                setting: "code.tabSize",
-                render: (size) => `pre, code { tab-size: ${size}; }`,
-            },
-            {
-                id: "catppuccin-icons-css-variables",
-                setting: "appearance.catppuccinIcons",
-                render(value) {
-                    const flavor = flavors[/** @type {number} */ (value)];
-                    if (!flavor)
-                        throw new RangeError(
-                            "Invalid value for appearance.catppuccinIcons",
-                        );
-                    if (flavor === "default") return "";
-                    const colors = catppuccinPalette[flavor];
-                    if (!colors)
-                        throw new RangeError(`Missing palette for ${flavor}`);
-                    const variables = Object.entries(colors)
-                        .map(([name, hex]) => `  --ctp-${name}: ${hex};`)
-                        .join("\n");
-                    return `:root {\n${variables}\n}`;
-                },
-            },
-        ];
-        /** @type {Map<string, StyleDefinition>} */
-        const bySetting = new Map();
-        for (const definition of definitions) {
-            if (definition.setting)
-                bySetting.set(definition.setting, definition);
-        }
-        /** @type {Map<string, unknown>} */
-        const pendingValues = new Map();
-        /** @type {Promise<void> | undefined} */
-        let mountPromise;
-
-        /**
-         * @param {StyleDefinition} definition
-         * @returns {HTMLStyleElement}
-         */
-        function getStyle(definition) {
-            const id = idPrefix + definition.id;
-            const head = document.head;
-            if (!head) throw new Error("Document head is unavailable");
-            let style = /** @type {HTMLStyleElement | null} */ (
-                document.getElementById(id)
-            );
-            if (style && style.tagName !== "STYLE")
-                throw new TypeError(`#${id} is not a style element`);
-            if (!style) {
-                style = document.createElement("style");
-                style.id = id;
-                head.appendChild(style);
-            }
-            return style;
-        }
-
-        /**
-         * @param {StyleDefinition} definition
-         * @param {unknown} value
-         */
-        function update(definition, value) {
-            const style = getStyle(definition);
-            style.textContent = definition.render(value);
-            style.disabled = definition.disabled?.(value) ?? false;
-        }
-
-        /**
-         * @param {string} setting
-         * @returns {unknown}
-         */
-        function valueFor(setting) {
-            return pendingValues.has(setting)
-                ? pendingValues.get(setting)
-                : settings.get(setting);
-        }
-
-        /** @returns {Promise<void>} */
-        function mount() {
-            mountPromise ??= Promise.resolve(ready).then(() => {
-                for (const definition of definitions) {
-                    update(
-                        definition,
-                        definition.setting
-                            ? valueFor(definition.setting)
-                            : undefined,
-                    );
-                }
-            });
-            return mountPromise;
-        }
-
-        /**
-         * @param {string} prop
-         * @param {unknown} value
-         * @returns {Promise<boolean>}
-         */
-        async function applySetting(prop, value) {
-            const definition = bySetting.get(prop);
-            if (!definition) return false;
-            pendingValues.set(prop, value);
-            await mount();
-            update(definition, value);
-            return true;
-        }
-
-        return { mount, applySetting };
-    }
-
-    /**
-     * @param {FeatureLifecycleOptions} options
-     * @returns {FeatureLifecycleModule}
-     */
-    function createFeatureLifecycleModule({
-        ready,
-        settings,
-        events,
-        scheduleFrame,
-        environment,
-        actions,
-    }) {
-        const debugEvents = [
-            "turbo:before-cache",
-            "turbo:before-render",
-            "turbo:before-morph-element",
-            "turbo:before-frame-render",
-            "turbo:load",
-            "turbo:reload",
-            "turbo:render",
-            "turbo:morph",
-            "turbo:morph-element",
-            "turbo:frame-load",
-            "turbo:frame-render",
-            "turbo:visit",
-            "turbo:before-fetch-request",
-            "turbo:before-fetch-response",
-            "soft-nav:initial",
-            "soft-nav:start",
-            "soft-nav:render",
-            "soft-nav:end",
-            "soft-nav:react-done",
-            "soft-nav:replace-mechanism",
-            "soft-nav:frame-update",
-            "soft-nav:progress-bar:end",
-            "soft-nav:external:success",
-            "filterable:change",
-            "menu:activated",
-            "beforetoggle",
-            "load",
-            "textInput",
-            "toggle",
-        ];
-        const passive = { passive: true };
-        /** @type {Promise<void> | undefined} */
-        let startPromise;
-
-        /**
-         * @param {string} name
-         * @param {(event: Event) => void} listener
-         */
-        function on(name, listener) {
-            events.on(name, listener, passive);
-        }
-
-        /** @returns {Promise<void>} */
-        function start() {
-            if (startPromise) return startPromise;
-
-            const tasks = [actions.styleSheets.mount()];
-
-            if (settings.get("additional.archivedRepoStars")) {
-                if (environment.readyState === "loading") {
-                    events.on(
-                        "readystatechange",
-                        (event) => {
-                            if (event.target.readyState === "interactive")
-                                actions.patchArchivedRepoStars();
-                        },
-                        { once: true, passive: true },
-                    );
-                } else {
-                    actions.patchArchivedRepoStars();
-                }
-                on("turbo:before-render", (event) =>
-                    actions.patchArchivedRepoStars(event.detail.newBody),
-                );
-            }
-
-            on("soft-nav:react-done", () => actions.refreshIcons());
-            on("turbo:load", () => actions.refreshIcons());
-
-            tasks.push(
-                Promise.resolve(ready).then(() => {
-                    actions.connectCustomMenu((setIcon) => {
-                        setIcon(settings.get("appearance.customMenuIcon"));
-                        settings.onSet(({ prop, after }) => {
-                            if (prop === "appearance.customMenuIcon")
-                                setIcon(after);
-                        });
-                    });
-                }),
-            );
-
-            if (environment.isMainSite) {
-                tasks.push(
-                    Promise.resolve(ready).then(() =>
-                        actions.refreshReleases(),
-                    ),
-                );
-                on("turbo:load", () => actions.refreshReleases());
-            }
-
-            if (settings.get("additional.extendedUserInfo")) {
-                on("soft-nav:end", () => actions.refreshUserInfo());
-                on("turbo:load", () => actions.refreshUserInfo());
-            }
-
-            if (settings.get("additional.extendedRepoInfo")) {
-                on("soft-nav:react-done", () => actions.refreshRepoInfo());
-                on("turbo:load", () =>
-                    scheduleFrame(() => actions.refreshRepoInfo()),
-                );
-            }
-
-            if (settings.get("additional.trackingPrevention")) {
-                actions.clearTrackingMetadata();
-                on("turbo:before-render", () =>
-                    actions.clearTrackingMetadata(),
-                );
-                actions.protectFetch();
-            }
-
-            if (settings.get("advanced.debug")) {
-                for (const name of debugEvents) {
-                    on(name, (event) => actions.logEvent(name, event));
-                }
-            }
-
-            settings.onGet(({ prop }) => {
-                if (prop === "advanced.rateLimit") actions.showRateLimit();
-            });
-            tasks.push(
-                Promise.resolve(ready).then(() => {
-                    settings.onSet(({ prop, after }) => {
-                        void actions.styleSheets.applySetting(prop, after);
-                    });
-                }),
-            );
-
-            startPromise = Promise.all(tasks).then(() => undefined);
-            return startPromise;
-        }
-
-        return { start };
-    }
-
-    /**
-     * Enable GitHub's native star action for an archived repository.
-     * @param {Document | Element} root Root containing the React app payload.
-     * @returns {boolean} Whether the payload was patched.
-     */
-    function patchArchivedRepoStarData(root) {
-        const script = root.querySelector(
-            'react-app[app-name="code-view"] script[data-target="react-app.embeddedData"]',
-        );
-        if (!script) return false;
-
-        let data;
-        try {
-            data = JSON.parse(script.textContent);
-        } catch {
-            return false;
-        }
-        const { repo, star, viewer } = data.payload?.sidebarAbout ?? {};
-        if (
-            !repo?.isArchived ||
-            star?.canStar !== false ||
-            !viewer?.isLoggedIn ||
-            viewer?.emuContributionBlocked
-        )
-            return false;
-
-        star.canStar = true;
-        script.textContent = JSON.stringify(data);
-        return true;
-    }
-
-    const testHook = globalThis.__GHP_TEST_HOOK__;
-    if (typeof testHook === "function") {
-        testHook({
-            createStyleSheetModule,
-            createFeatureLifecycleModule,
-            patchArchivedRepoStarData,
-        });
-        return;
-    }
 
     const { name, version } = GM_info.script;
     const idPrefix = "ghp-"; // Prefix for the IDs of the elements
@@ -535,7 +93,7 @@
     };
 
     // Configuration
-    const configDesc = {
+    const config = new GM_config({
         $default: {
             autoClose: false,
         },
@@ -733,8 +291,7 @@
                 },
             },
         },
-    };
-    const config = new GM_config(configDesc);
+    });
 
     // General functions
     const $ = document.querySelector.bind(document);
@@ -814,17 +371,180 @@
         return r;
     }
 
-    // Catppuccin icons
+    // Styles
+    const conditionalStyles = {
+        "code.cursorBlink":
+            "[data-testid='navigation-cursor'] { animation: blink 1s step-end infinite; }",
+        "code.cursorAnimation":
+            "[data-testid='navigation-cursor'] { transition: top 0.1s ease-in-out, left 0.1s ease-in-out; }",
+        "code.fullWidth": "#copilot-button-positioner { padding-right: 0; }",
+        "code.hideReadonlyTip":
+            "[class^='CodeBlob-module__cursorContainer__'] .position-absolute.color-bg-subtle { display: none; }",
+        "appearance.stickyAvatar": `
+            .pull-discussion-timeline .TimelineItem-avatar {
+                position: relative;
+                margin-left: -40px;
+                left: -32px;
+                & > a[data-hovercard-type='user'], & > a[href^="/apps/"], & > img.avatar {
+                    position: sticky;
+                    top: 5em;
+                }
+            }
+            #issue-timeline [class*='Avatar-module__avatarOuter__'] {
+                position: sticky;
+                top: 3em;
+            }
+            [data-testid='issue-viewer-issue-container'] [class*='Avatar-module__avatarOuter__'] {
+                position: sticky;
+                top: 4em;
+            }
+        `,
+        "appearance.stickyMore": `
+            .react-issue-body [class^='IssueBodyHeader-module__IssueBodyHeaderContainer__'],
+            .react-issue-comment [data-testid="comment-header"]
+            { position: sticky; top: 4em; z-index: 1; backdrop-filter: brightness(0.1); }
+            .timeline-comment-group .timeline-comment-header
+            { position: sticky; top: 5em; z-index: 1; backdrop-filter: brightness(0.1); }`,
+        "appearance.hideHeaderUnderline":
+            ".markdown-heading > .heading-element { border-bottom: none; }",
+        "appearance.visibleDetails": `
+            .markdown-body details {
+                padding: 0 1em;
+                border: 1px solid var(--borderColor-default,var(--color-border-default));
+                border-radius: 0.5em;
+
+                > summary {
+                    padding: 0.5em 1em;
+                    margin: 0 -1em;
+                }
+
+                &:open > summary {
+                    margin: 0 -1em 1em -1em;
+                    border-bottom: 1px dashed var(--borderColor-default,var(--color-border-default));
+                }
+            }
+        `,
+        "appearance.customMenuIcon": `
+            [data-testid="top-nav-left"] button[data-component="IconButton"] span.ghp-custom-menu-icon {
+                width: var(--base-size-16);
+                height: var(--base-size-16);
+                font-size: var(--text-title-size-medium);
+                justify-content: center;
+                align-items: center;
+                display: inline-flex;
+            }
+        `,
+    };
+    const enumStyles = {
+        "appearance.dashboard": [
+            "",
+            "/* Hide Copilot */ #dashboard > .news > .copilotPreview__container { display: none; }",
+            "/* Hide Feed */ #dashboard > .news > feed-container { display: none; }",
+            `/* Mobile-Like */
+            .application-main > div > aside[aria-label="Account context"] {
+                display: block !important;
+            }
+            #dashboard > .news {
+                > .copilotPreview__container { display: none; }
+                > feed-container { display: none; }
+                > .d-block.d-md-none { display: block !important; }
+            }`,
+        ],
+        "appearance.leftSidebar": [
+            "",
+            "/* Hidden */ .application-main .feed-background > aside.feed-left-sidebar { display: none; }",
+        ],
+        "appearance.rightSidebar": [
+            "",
+            "/* Hide 'Latest changes' */ aside.feed-right-sidebar > .dashboard-changelog { display: none; }",
+            "/* Hide 'Explore repositories' */ aside.feed-right-sidebar > [aria-label='Explore repositories'] { display: none; }",
+            "/* Hide Completely */ aside.feed-right-sidebar { display: none; }",
+        ],
+    };
+    const fixedStyles = {
+        "catppuccin-icons-hide":
+            ".ghp-catppuccin-icon + svg.octicon { display: none; }",
+        "extended-repo-info":
+            ".ghp-extended-repo-info { color: var(--fgColor-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+        release: `
+            @media (min-width: 1012px) {
+                .ghp-release-asset .col-lg-6 { width: 40%; }
+            }
+            .nowrap {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .ghp-release-asset {
+                background: linear-gradient(to right, var(--bgColor-accent-muted) var(--percent, 0%), transparent 0);
+            }
+        `,
+    };
+    const flavors = ["default", "latte", "frappe", "macchiato", "mocha"];
     const catppuccinPalette = JSON.parse(
         GM_getResourceText("catppuccin-palette"),
     );
-    const styleSheets = createStyleSheetModule({
-        document,
-        ready: documentReady,
-        settings: { get: (prop) => config.get(prop) },
-        idPrefix,
-        catppuccinPalette,
-    });
+
+    /**
+     * Create or update one owned stylesheet after document readiness.
+     * @param {string} id Relative ID, without the userscript prefix.
+     * @param {string} css
+     * @param {boolean} [disabled]
+     */
+    function setStyle(id, css, disabled = false) {
+        const fullId = idPrefix + id;
+        let style = /** @type {HTMLStyleElement | null} */ (
+            document.getElementById(fullId)
+        );
+        if (style && style.tagName !== "STYLE")
+            throw new TypeError(`#${fullId} is not a style element`);
+        if (!style) {
+            style = document.createElement("style");
+            style.id = fullId;
+            document.head.appendChild(style);
+        }
+        style.textContent = css;
+        style.disabled = disabled;
+    }
+
+    /** @param {string} prop Configuration property whose style needs updating. */
+    function updateStyle(prop) {
+        if (Object.hasOwn(conditionalStyles, prop)) {
+            setStyle(prop, conditionalStyles[prop], !config.get(prop));
+        } else if (Object.hasOwn(enumStyles, prop)) {
+            const index = config.get(prop);
+            const choices = enumStyles[prop];
+            if (!(index in choices))
+                throw new RangeError(`Invalid value for ${prop}`);
+            setStyle(prop, choices[index]);
+        } else if (prop === "code.tabSize") {
+            setStyle("tabSize", `pre, code { tab-size: ${config.get(prop)}; }`);
+        } else if (prop === "appearance.catppuccinIcons") {
+            const flavor = flavors[config.get(prop)];
+            if (!flavor) throw new RangeError(`Invalid value for ${prop}`);
+            let css = "";
+            if (flavor !== "default") {
+                const colors = catppuccinPalette[flavor];
+                if (!colors)
+                    throw new RangeError(`Missing palette for ${flavor}`);
+                const variables = Object.entries(colors)
+                    .map(([name, hex]) => `  --ctp-${name}: ${hex};`)
+                    .join("\n");
+                css = `:root {\n${variables}\n}`;
+            }
+            setStyle("catppuccin-icons-css-variables", css);
+        }
+    }
+
+    function initStyles() {
+        for (const prop of Object.keys(conditionalStyles)) updateStyle(prop);
+        for (const prop of Object.keys(enumStyles)) updateStyle(prop);
+        for (const [id, css] of Object.entries(fixedStyles)) setStyle(id, css);
+        updateStyle("code.tabSize");
+        updateStyle("appearance.catppuccinIcons");
+    }
+
+    // Catppuccin icons
     const associations = JSON.parse(
         GM_getResourceText("catppuccin-associations"),
     );
@@ -951,7 +671,7 @@
         });
     }
     // Custom Menu Icon
-    function connectCustomMenu(onConnected) {
+    function connectCustomMenu() {
         const partial = $('react-partial[partial-name="global-nav-bar"]');
         const obs = new MutationObserver(init);
         obs.observe(partial, { attributeFilter: ["class"] });
@@ -974,7 +694,10 @@
                     menuBtn.appendChild(originalIcon);
                 }
             }
-            onConnected(customMenuIcon);
+            customMenuIcon(config.get("appearance.customMenuIcon"));
+            config.addEventListener("set", ({ detail: { prop, after } }) => {
+                if (prop === "appearance.customMenuIcon") customMenuIcon(after);
+            });
         }
     }
 
@@ -1185,29 +908,49 @@
         });
     }
     // `include-fragment-replace` avoids reparsing responses or observing the
-    // entire document. Feature lifecycle owns initial and Turbo scheduling.
+    // entire document. Startup below handles initial and Turbo scheduling.
 
     // Extended user & repo info
-    const octicons = {
-        repo: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"></path></svg>',
-        calendar:
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M4.75 0a.75.75 0 0 1 .75.75V2h5V.75a.75.75 0 0 1 1.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 0 1 4.75 0ZM2.5 7.5v6.75c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V7.5Zm10.75-4H2.75a.25.25 0 0 0-.25.25V6h11V3.75a.25.25 0 0 0-.25-.25Z"></path></svg>',
-        id_badge:
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3 7.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-3Zm10 .25a.75.75 0 0 1-.75.75h-4.5a.75.75 0 0 1 0-1.5h4.5a.75.75 0 0 1 .75.75ZM10.25 11a.75.75 0 0 0 0-1.5h-2.5a.75.75 0 0 0 0 1.5h2.5Z"></path><path d="M7.25 0h1.5c.966 0 1.75.784 1.75 1.75V3h3.75c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25v-8.5C0 3.784.784 3 1.75 3H5.5V1.75C5.5.784 6.284 0 7.25 0Zm3.232 4.5A1.75 1.75 0 0 1 8.75 6h-1.5a1.75 1.75 0 0 1-1.732-1.5H1.75a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25v-8.5a.25.25 0 0 0-.25-.25ZM7 1.75v2.5c0 .138.112.25.25.25h1.5A.25.25 0 0 0 9 4.25v-2.5a.25.25 0 0 0-.25-.25h-1.5a.25.25 0 0 0-.25.25Z"></path></svg>',
-        file_zip:
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 1.75v11.5c0 .09.048.173.126.217a.75.75 0 0 1-.752 1.298A1.748 1.748 0 0 1 2 13.25V1.75C2 .784 2.784 0 3.75 0h5.586c.464 0 .909.185 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v8.586A1.75 1.75 0 0 1 12.25 15h-.5a.75.75 0 0 1 0-1.5h.5a.25.25 0 0 0 .25-.25V4.664a.25.25 0 0 0-.073-.177L9.513 1.573a.25.25 0 0 0-.177-.073H7.25a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5h-3a.25.25 0 0 0-.25.25Zm3.75 8.75h.5c.966 0 1.75.784 1.75 1.75v3a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-3c0-.966.784-1.75 1.75-1.75ZM6 5.25a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 6 5.25Zm.75 2.25h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM8 6.75A.75.75 0 0 1 8.75 6h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 8 6.75ZM8.75 3h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM8 9.75A.75.75 0 0 1 8.75 9h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 8 9.75Zm-1 2.5v2.25h1v-2.25a.25.25 0 0 0-.25-.25h-.5a.25.25 0 0 0-.25.25Z"></path></svg>',
+    const octiconPaths = {
+        repo: [
+            "M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z",
+        ],
+        calendar: [
+            "M4.75 0a.75.75 0 0 1 .75.75V2h5V.75a.75.75 0 0 1 1.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 0 1 4.75 0ZM2.5 7.5v6.75c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V7.5Zm10.75-4H2.75a.25.25 0 0 0-.25.25V6h11V3.75a.25.25 0 0 0-.25-.25Z",
+        ],
+        id_badge: [
+            "M3 7.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-3Zm10 .25a.75.75 0 0 1-.75.75h-4.5a.75.75 0 0 1 0-1.5h4.5a.75.75 0 0 1 .75.75ZM10.25 11a.75.75 0 0 0 0-1.5h-2.5a.75.75 0 0 0 0 1.5h2.5Z",
+            "M7.25 0h1.5c.966 0 1.75.784 1.75 1.75V3h3.75c.966 0 1.75.784 1.75 1.75v8.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25v-8.5C0 3.784.784 3 1.75 3H5.5V1.75C5.5.784 6.284 0 7.25 0Zm3.232 4.5A1.75 1.75 0 0 1 8.75 6h-1.5a1.75 1.75 0 0 1-1.732-1.5H1.75a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25v-8.5a.25.25 0 0 0-.25-.25ZM7 1.75v2.5c0 .138.112.25.25.25h1.5A.25.25 0 0 0 9 4.25v-2.5a.25.25 0 0 0-.25-.25h-1.5a.25.25 0 0 0-.25.25Z",
+        ],
+        file_zip: [
+            "M3.5 1.75v11.5c0 .09.048.173.126.217a.75.75 0 0 1-.752 1.298A1.748 1.748 0 0 1 2 13.25V1.75C2 .784 2.784 0 3.75 0h5.586c.464 0 .909.185 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v8.586A1.75 1.75 0 0 1 12.25 15h-.5a.75.75 0 0 1 0-1.5h.5a.25.25 0 0 0 .25-.25V4.664a.25.25 0 0 0-.073-.177L9.513 1.573a.25.25 0 0 0-.177-.073H7.25a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5h-3a.25.25 0 0 0-.25.25Zm3.75 8.75h.5c.966 0 1.75.784 1.75 1.75v3a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75v-3c0-.966.784-1.75 1.75-1.75ZM6 5.25a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 6 5.25Zm.75 2.25h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM8 6.75A.75.75 0 0 1 8.75 6h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 8 6.75ZM8.75 3h.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5ZM8 9.75A.75.75 0 0 1 8.75 9h.5a.75.75 0 0 1 0 1.5h-.5A.75.75 0 0 1 8 9.75Zm-1 2.5v2.25h1v-2.25a.25.25 0 0 0-.25-.25h-.5a.25.25 0 0 0-.25.25Z",
+        ],
     };
+    function createOcticon(name) {
+        const namespace = "http://www.w3.org/2000/svg";
+        const icon = document.createElementNS(namespace, "svg");
+        icon.setAttribute("viewBox", "0 0 16 16");
+        icon.setAttribute("width", "16");
+        icon.setAttribute("height", "16");
+        icon.classList.add("octicon");
+        for (const data of octiconPaths[name]) {
+            const path = document.createElementNS(namespace, "path");
+            path.setAttribute("d", data);
+            icon.appendChild(path);
+        }
+        return icon;
+    }
     /**
-     * Uses `relative-time` element to format the given timestamp.
-     * @param {number} timestamp The timestamp to format.
-     * @return {string} The HTML string of the formatted relative time.
+     * @param {string} timestamp The ISO timestamp to format.
+     * @returns {HTMLElement}
      */
-    function relativeTime(timestamp) {
-        // Convert timestamp to ISO 8601 formatted timestamp
+    function createRelativeTime(timestamp) {
         const date = new Date(timestamp);
-        const iso = date.toISOString();
-        const fallback = date.toLocaleString();
-        return `<relative-time prefix="" datetime="${iso}">${fallback}</relative-time>`;
+        const time = document.createElement("relative-time");
+        time.setAttribute("prefix", "");
+        time.setAttribute("datetime", date.toISOString());
+        time.textContent = date.toLocaleString();
+        return time;
     }
     function extendedUserInfo() {
         const profile = $(
@@ -1227,14 +970,13 @@
                 return null;
             });
         function addInfoRow(icon_name, name, lambda) {
-            const icon = octicons[icon_name] || "";
             const row = document.createElement("li");
             row.classList.add("vcard-detail", "pt-1", "ghp-extended-user-info");
-            row.innerHTML = `${icon}<span>${name}: Loading...</span>`;
-            row.querySelector("svg").classList.add("octicon");
+            const span = document.createElement("span");
+            span.textContent = `${name}: Loading...`;
+            row.append(createOcticon(icon_name), span);
             profile.appendChild(row);
             fetchPromise.then((info) => {
-                const span = row.querySelector("span");
                 if (info) {
                     span.innerHTML = `${name}: ${lambda(info)}`;
                 } else {
@@ -1251,18 +993,24 @@
             const gists = `<a href="https://gist.github.com/${username}" class="Link--primary wb-break-all" target="_blank">${formatCount(info.public_gists, "gist")}</a>`;
             return `${repos}, ${gists}`;
         });
-        addInfoRow("calendar", "Joined", (info) =>
-            relativeTime(info.created_at),
+        addInfoRow(
+            "calendar",
+            "Joined",
+            (info) => createRelativeTime(info.created_at).outerHTML,
         );
-        addInfoRow("calendar", "Updated", (info) =>
-            relativeTime(info.updated_at),
+        addInfoRow(
+            "calendar",
+            "Updated",
+            (info) => createRelativeTime(info.updated_at).outerHTML,
         );
         addInfoRow("id_badge", "Node ID", (info) => info.node_id);
     }
     function extendedRepoInfo() {
         log("Fetching extended repository info");
         const repoSidebar = $("[data-component='SplitPageLayout.Pane']");
-        const properties = repoSidebar?.querySelector(".hide-sm.hide-md");
+        const properties = repoSidebar
+            ?.querySelector("a[href^='/contact/report-content']")
+            ?.closest("div:has(> h2)");
         const repoLink = $("#code-view-repo-link");
         if (!properties || !repoLink) return;
         const repoName = repoLink.getAttribute("href").slice(1); // Remove leading slash
@@ -1279,23 +1027,30 @@
         const fetchPromise = fetchWithToken(
             `https://api.${topDomain}/repos/${repoName}`,
         )
-            .then((response) => response.json())
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error(
+                        `GitHub API returned HTTP ${response.status}`,
+                    );
+                }
+                return response.json();
+            })
             .catch((error) => {
                 warn("Failed to fetch repository info:", error);
                 return null;
             });
-        function addRow(icon_name, name, html_cb, title_cb = null) {
+        function addRow(iconName, name, renderValue, renderTitle) {
             const h3 = document.createElement("h3");
             h3.classList.add("sr-only", "ghp-extended-repo-info");
             h3.textContent = name;
-            const icon = octicons[icon_name] || "";
             const container = document.createElement("div");
             container.classList.add("mt-2", "ghp-extended-repo-info");
             const entry = document.createElement("span");
-            entry.innerHTML = `${icon} Loading...`;
-            entry
-                .querySelector("svg")
-                .classList.add("octicon", "mr-2", "tmp-mr-2");
+            const icon = createOcticon(iconName);
+            icon.classList.add("mr-2", "tmp-mr-2");
+            const value = document.createElement("span");
+            value.textContent = "Loading...";
+            entry.append(icon, " ", value);
             entry.title = name;
             container.appendChild(entry);
             if (reportBtn) {
@@ -1307,16 +1062,13 @@
             }
             fetchPromise.then((info) => {
                 if (info) {
-                    entry.innerHTML = `${icon} ${html_cb(info)}`;
-                    if (title_cb) {
-                        entry.title = title_cb(info);
+                    value.replaceChildren(...renderValue(info));
+                    if (renderTitle) {
+                        entry.title = renderTitle(info);
                     }
                 } else {
-                    entry.textContent = `${icon} Error`;
+                    value.textContent = "Error";
                 }
-                entry
-                    .querySelector("svg")
-                    .classList.add("octicon", "mr-2", "tmp-mr-2");
             });
         }
         function formatRepoSize(sizeInKb) {
@@ -1337,28 +1089,60 @@
             addRow(
                 "file_zip",
                 "Size",
-                (info) => `<strong>${formatRepoSize(info.size)}</strong>`,
+                (info) => {
+                    const size = document.createElement("strong");
+                    size.textContent = formatRepoSize(info.size);
+                    return [size];
+                },
                 (info) => `Size: ${info.size} KB`, // Raw size in title
             );
-            addRow(
-                "calendar",
-                "Created",
-                (info) => "Created: " + relativeTime(info.created_at),
-            );
-            addRow(
-                "calendar",
-                "Updated",
-                (info) => "Updated: " + relativeTime(info.updated_at),
-            );
-            addRow(
-                "calendar",
-                "Pushed",
-                (info) => "Pushed: " + relativeTime(info.pushed_at),
-            );
-            addRow("id_badge", "Node ID", (info) => info.node_id);
+            addRow("calendar", "Created", (info) => [
+                "Created: ",
+                createRelativeTime(info.created_at),
+            ]);
+            addRow("calendar", "Updated", (info) => [
+                "Updated: ",
+                createRelativeTime(info.updated_at),
+            ]);
+            addRow("calendar", "Pushed", (info) => [
+                "Pushed: ",
+                createRelativeTime(info.pushed_at),
+            ]);
+            addRow("id_badge", "Node ID", (info) => [info.node_id]);
         }
         addRows();
     }
+    /**
+     * Enable GitHub's native star action for an archived repository.
+     * @param {Document | Element} root Root containing the React app payload.
+     * @returns {boolean} Whether the payload was patched.
+     */
+    function patchArchivedRepoStarData(root) {
+        const script = root.querySelector(
+            'react-app[app-name="code-view"] script[data-target="react-app.embeddedData"]',
+        );
+        if (!script) return false;
+
+        let data;
+        try {
+            data = JSON.parse(script.textContent);
+        } catch {
+            return false;
+        }
+        const { repo, star, viewer } = data.payload?.sidebarAbout ?? {};
+        if (
+            !repo?.isArchived ||
+            star?.canStar !== false ||
+            !viewer?.isLoggedIn ||
+            viewer?.emuContributionBlocked
+        )
+            return false;
+
+        star.canStar = true;
+        script.textContent = JSON.stringify(data);
+        return true;
+    }
+
     // Tracking prevention
     function preventTracking() {
         log("Calling preventTracking");
@@ -1403,46 +1187,127 @@
         );
     }
 
-    const featureLifecycle = createFeatureLifecycleModule({
-        ready: documentReady,
-        settings: {
-            get: (prop) => config.get(prop),
-            onGet(listener) {
-                config.addEventListener("get", (event) =>
-                    listener(event.detail),
-                );
+    // Startup and event wiring
+    const passive = { passive: true };
+    documentReady.then(initStyles);
+
+    // Patch the initial payload before React hydration and incoming Turbo bodies.
+    if (config.get("additional.archivedRepoStars")) {
+        if (document.readyState === "loading") {
+            document.addEventListener(
+                "readystatechange",
+                () => {
+                    if (document.readyState === "interactive")
+                        patchArchivedRepoStarData(document);
+                },
+                { once: true, passive: true },
+            );
+        } else {
+            patchArchivedRepoStarData(document);
+        }
+        document.addEventListener(
+            "turbo:before-render",
+            (event) => {
+                patchArchivedRepoStarData(event.detail.newBody);
             },
-            onSet(listener) {
-                config.addEventListener("set", (event) =>
-                    listener(event.detail),
-                );
+            passive,
+        );
+    }
+
+    document.addEventListener(
+        "soft-nav:react-done",
+        () => updateIcons(),
+        passive,
+    );
+    document.addEventListener("turbo:load", () => updateIcons(), passive);
+    documentReady.then(connectCustomMenu);
+
+    if (location.hostname === topDomain) {
+        documentReady.then(setupListeners);
+        document.addEventListener("turbo:load", setupListeners, passive);
+    }
+
+    if (config.get("additional.extendedUserInfo")) {
+        document.addEventListener("soft-nav:end", extendedUserInfo, passive);
+        document.addEventListener("turbo:load", extendedUserInfo, passive);
+    }
+
+    if (config.get("additional.extendedRepoInfo")) {
+        document.addEventListener(
+            "soft-nav:react-done",
+            extendedRepoInfo,
+            passive,
+        );
+        document.addEventListener(
+            "turbo:load",
+            () => {
+                requestAnimationFrame(extendedRepoInfo);
             },
-        },
-        events: {
-            on: (name, listener, options) =>
-                document.addEventListener(name, listener, options),
-        },
-        scheduleFrame: (callback) => requestAnimationFrame(callback),
-        environment: {
-            isMainSite: location.hostname === topDomain,
-            readyState: document.readyState,
-        },
-        actions: {
-            styleSheets,
-            refreshIcons: updateIcons,
-            connectCustomMenu,
-            refreshReleases: setupListeners,
-            refreshUserInfo: extendedUserInfo,
-            refreshRepoInfo: extendedRepoInfo,
-            patchArchivedRepoStars: (root = document) =>
-                patchArchivedRepoStarData(root),
-            clearTrackingMetadata: preventTracking,
-            protectFetch: preventFetchPatching,
-            showRateLimit,
-            logEvent: (eventName, event) => log(`Event: ${eventName}`, event),
-        },
+            passive,
+        );
+    }
+
+    if (config.get("additional.trackingPrevention")) {
+        preventTracking();
+        document.addEventListener(
+            "turbo:before-render",
+            preventTracking,
+            passive,
+        );
+        preventFetchPatching();
+    }
+
+    const debugEvents = [
+        "turbo:before-cache",
+        "turbo:before-render",
+        "turbo:before-morph-element",
+        "turbo:before-frame-render",
+        "turbo:load",
+        "turbo:reload",
+        "turbo:render",
+        "turbo:morph",
+        "turbo:morph-element",
+        "turbo:frame-load",
+        "turbo:frame-render",
+        "turbo:visit",
+        "turbo:before-fetch-request",
+        "turbo:before-fetch-response",
+        "soft-nav:initial",
+        "soft-nav:start",
+        "soft-nav:render",
+        "soft-nav:end",
+        "soft-nav:react-done",
+        "soft-nav:replace-mechanism",
+        "soft-nav:frame-update",
+        "soft-nav:progress-bar:end",
+        "soft-nav:external:success",
+        "filterable:change",
+        "menu:activated",
+        "beforetoggle",
+        "load",
+        "textInput",
+        "toggle",
+    ];
+    if (config.get("advanced.debug")) {
+        for (const eventName of debugEvents) {
+            document.addEventListener(
+                eventName,
+                (event) => {
+                    log(`Event: ${eventName}`, event);
+                },
+                passive,
+            );
+        }
+    }
+
+    config.addEventListener("get", ({ detail: { prop } }) => {
+        if (prop === "advanced.rateLimit") showRateLimit();
     });
-    void featureLifecycle.start();
+    documentReady.then(() => {
+        config.addEventListener("set", ({ detail: { prop } }) => {
+            updateStyle(prop);
+        });
+    });
 
     log(`${name} v${version} has been loaded 🎉`);
 })();

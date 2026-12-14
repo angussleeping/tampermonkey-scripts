@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name            Bilibili Evolved
 // @description     强大的哔哩哔哩增强脚本
-// @version         2.12.2
+// @version         2.12.3
 // @author          Grant Howard, Coulomb-G
 // @copyright       2026, Grant Howard (https://github.com/the1812) & Coulomb-G (https://github.com/Coulomb-G)
 // @license         MIT

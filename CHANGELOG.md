@@ -2,6 +2,39 @@
 
 每周自动任务会在此追加记录：上游版本变化、优化项、新增/移除脚本。
 
+## 2026-12-14 — 每周自动维护（GitHub Actions）
+
+- **运行**：local（run `local`）。
+- **上游核对**：检查 13 个第三方脚本，更新 3 个，无更新 9 个，失败 1 个。
+  - `GitHub-Plus`：`0.7.3` → `0.7.4`（上游 `0.7.2`）。
+  - `Bilibili-Evolved`：`2.12.2` → `2.12.3`（上游 `2.12.1`）。
+  - `GitHub-Zh-CN`：`2.18.9` → `2.19.1`（上游 `2.19.1`）。
+  - 抓取失败、已跳过：`LinkSwift`（scriptcat.org 完整下载超时）。本机重试 `curl --ssl-no-revoke` 已取到脚本头 `@version 1.1.3`，不高于本地已 bump 的 `1.1.4`，确认**无新版需同步**；响应在 517381 字节后超时，按「网络失败记录并跳过」处理，未改动该文件。
+- **优化**：
+  - `GitHub-Plus`：`0.7.3` → `0.7.4`。
+    - `@icon`：`http://github.com/favicon.ico` → `https://github.com/favicon.ico`。
+    - 补声明 `@grant GM_info`。
+  - `Bilibili-Evolved`：`2.12.2` → `2.12.3`。
+    - `@require`：`https://raw.githubusercontent.com/lodash/lodash/4.17.21/dist/lodash.min.js#sha256=a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9` → `https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js#sha256=a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9`。
+    - `@icon`：`https://raw.githubusercontent.com/the1812/Bilibili-Evolved/preview/images/logo-small.png` → `https://cdn.jsdelivr.net/gh/the1812/Bilibili-Evolved@preview/images/logo-small.png`。
+    - `@icon64`：`https://raw.githubusercontent.com/the1812/Bilibili-Evolved/preview/images/logo.png` → `https://cdn.jsdelivr.net/gh/the1812/Bilibili-Evolved@preview/images/logo.png`。
+- **自有脚本优化**：自检通过（Weibo `1.0.4`、Zhihu `2.1.3` 均无高频轮询、无外部 `@require`、已用 MutationObserver），本周无明确收益的改动，按「审慎、非破坏性」保持原样、不强行递增版本。
+- **第三方只读检查**：`@require` 15 条，不可达 0 条；重复 `@match` 2 条、重复 `@grant` 0 条；键名冲突 0 组、菜单冲突 0 组。LinkSwift 的 2 条重复 `@match` 判定收益过低，有意未改。
+- **新增/移除脚本**：无新增、无移除。桌面导出文件 `篡改猴脚本集合.txt` 仍缺失；改用扩展 LevelDB 最新快照 `000105.log`（12-09）兜底比对，其中 7 条 `// ==UserScript==` 记录的 `@name` 与 `@version` 全部对应 manifest 现有脚本（含历史版本），未出现陌生名称或版本，无需用户从仓库导入。
+- **文档**：README 脚本总览表、版本列、逐脚本注释与致谢名单已随版本重建；顺带修正「依赖与元数据健康检查」章节遗留的硬编码数字（14 → 15 个脚本 / 15 个 meta，重复 `@match` 如实标注），并同步修改 `tools/build_from_export.py` 生成器以免下次重建回退。
+- **校验**：通过（node --check 15/15；meta/user 版本一致 15/15；更新地址正确 30/30；第三方主体未意外改写 13/13；`@namespace`/`@name`/`@author`/`@license` 全部保留）。
+- **需人工处理**：桌面导出文件建议重新导出一次，以便后续可靠识别新增脚本；`GitHub-Zh-CN` 已同步上游 `2.19.1`，README 中「中文输入缺陷」的历史描述基于 `2.18.9`，需实际使用验证后再决定是否更新补丁表。
+
+## 2026-12-07 — 每周自动维护（GitHub Actions）
+
+- **运行**：local（run `local`）。
+- **上游核对**：检查 13 个第三方脚本，更新 0 个，无更新 13 个，失败 0 个。
+- **自有脚本优化**：自检通过，本周未发现需要改动的问题。
+- **第三方只读检查**：`@require` 15 条，不可达 0 条；重复 `@match` 2 条、重复 `@grant` 0 条；键名冲突 0 组、菜单冲突 0 组。
+- **新增脚本识别**：新增脚本识别需人工执行：Actions Linux 环境无法访问本机桌面导出文件（C:\Users\...\Desktop\篡改猴脚本集合.txt）与 Chrome 扩展存储目录，请在本机运行导出/比对流程确认是否有新增脚本。
+- **校验**：通过（node --check 15/15；meta/user 版本一致 15/15；更新地址正确 30/30；第三方主体未意外改写 13/13）。
+- **需人工处理**：无。
+
 ## 2026-12-07 — 每周闭环：上游同步、优化与校验
 
 - **上游核对**：13 个第三方脚本全部拉取成功，无网络失败项（`update.greasyfork.org` / `scriptcat.org` / `raw.githubusercontent.com` 均 HTTP 200；Windows schannel 需 `--ssl-no-revoke` 关闭证书吊销检查）。2 个确认有新版：`AC-baidu-Redirect` `27.27 → 27.28`、`【最强无套路脚本】…（Universal-Downloader）` `7.8 → 7.9`；其余 11 个与上游基线一致。

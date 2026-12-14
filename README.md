@@ -4,7 +4,7 @@
 
 - **仓库**：[angussleeping/tampermonkey-scripts](https://github.com/angussleeping/tampermonkey-scripts)
 - **脚本数量**：15 个（13 个第三方 / 2 个自有）
-- **最近同步**：2026-12-07
+- **最近同步**：2026-12-14
 
 ---
 
@@ -23,12 +23,13 @@
 ## 二、每周自动更新机制
 
 ```
-每周定时触发（`.github/workflows/weekly-sync.yml`，每周一 02:00 UTC；也可在 Actions 页手动运行）
-  ├─ 1. tools/sync_upstream.py：读取 scripts-manifest.json，按 upstream_download 核对**全部脚本**（含 > 200 KiB）的上游 @version
-  ├─ 2. 上游有更新 → 拉取新版，校验脚本格式后重放 tools/optimizations.json 的补丁，并把版本号提升到严格大于当前仓库版本
-  ├─ 3. tools/apply_optimizations.py：重建 meta/*.meta.js、README、CHANGELOG，补齐 @grant 与失效依赖地址
-  ├─ 4. 自动提交并推送；篡改猴通过 @updateURL 检测到新版本 → 自动更新到本地
-  └─ 手动：新增脚本仍需从篡改猴导出，再运行 tools/build_from_export.py 纳入仓库
+每周定时触发（`.github/workflows/weekly-maintenance.yml`，每周一 01:00 UTC / 北京时间 09:00；也可在 Actions 页手动运行）
+  ├─ 1. tools/weekly_maintenance.py：读取 scripts-manifest.json，先抓各脚本的 meta.js 比对 @version（无 meta 的拉 user.js 头），只对确认有新版的脚本下载完整代码
+  ├─ 2. 上游有更新 → 按 tools/build_from_export.py 规则重注入本仓库 @updateURL / @downloadURL，同步覆盖 meta/*.meta.js，并保证版本号严格大于当前仓库版本
+  ├─ 3. 自有脚本做实质优化审查（选择器 / 轮询 / 外部依赖 / 已知问题）；第三方脚本只做 @require 可达性、@match/@grant 冗余、键名与菜单冲突检查
+  ├─ 4. 重建 meta / README / CHANGELOG / manifest，运行 node --check、版本一致性与更新地址校验，并 curl 至少 2 个 raw 地址验证
+  ├─ 5. 自动提交并推送；篡改猴通过 @updateURL 检测到新版本 → 自动更新到本地
+  └─ 新增脚本识别需人工执行：Actions Linux 环境无法访问本机桌面导出文件与 Chrome 扩展存储目录
 ```
 
 **关于「优化」的边界（重要）**：
@@ -43,14 +44,14 @@
 
 | # | 脚本 | 作者 | 版本 | 分类 | 来源 |
 |---|------|------|------|------|------|
-| 1 | [GitHub Plus](#s1) | PRO-2684 | `0.7.3` | GitHub 增强 | 第三方 |
+| 1 | [GitHub Plus](#s1) | PRO-2684 | `0.7.4` | GitHub 增强 | 第三方 |
 | 2 | [AC-baidu-重定向优化百度搜狗谷歌必应搜索_favicon_双列](#s2) | AC | `27.28` | 搜索与跳转 | 第三方 |
 | 3 | [网盘自动填写访问码【威力加强版】](#s3) | 极品小猫 | `3.25.41.3` | 下载工具 | 第三方 |
 | 4 | [Github Enhancement - High Speed Download](#s4) | X.I.U | `2.6.42` | GitHub 增强 | 第三方 |
 | 5 | [AutoPager](#s5) | X.I.U | `6.6.76` | 通用浏览增强 | 第三方 |
 | 6 | [LinkSwift](#s6) | Hmjz100、油小猴 | `1.1.4` | 下载工具 | 第三方 |
-| 7 | [Bilibili Evolved](#s7) | Grant Howard, Coulomb-G | `2.12.2` | 站点增强 · 哔哩哔哩 | 第三方 |
-| 8 | [GitHub 中文化（最全翻译版）](#s8) | Yujan | `2.18.9` | GitHub 增强 | 第三方 |
+| 7 | [Bilibili Evolved](#s7) | Grant Howard, Coulomb-G | `2.12.3` | 站点增强 · 哔哩哔哩 | 第三方 |
+| 8 | [GitHub 中文化（最全翻译版）](#s8) | Yujan | `2.19.1` | GitHub 增强 | 第三方 |
 | 9 | [⭐网页瞬间加载/跳过进度条直接加载网页（附重定向链接优化）⭐](#s9) | fenda | `1.0.16` | 搜索与跳转 | 第三方 |
 | 10 | [【最强无套路脚本】你能看见多少我能下载多少&下载公开免费的PPT、PDF、DOC、TXT等文件](#s10) | Mr.Fang | `7.10` | 下载工具 | 第三方 |
 | 11 | [「CSDNGreener」🍃CSDN广告完全过滤\|免登录\|个性化排版\|最强老牌脚本\|持续更新](#s11) | Adler | `5.0.6` | 站点增强 · CSDN | 第三方 |
@@ -71,7 +72,7 @@
 |----|------|
 | 文件 | [`scripts/GitHub-Plus.user.js`](scripts/GitHub-Plus.user.js) |
 | 作者 | PRO-2684 |
-| 版本 | `0.7.3` |
+| 版本 | `0.7.4` |
 | 许可证 | gpl-3.0 |
 | 分类 | GitHub 增强 |
 | 匹配规则 | 2 条 `@match` / `@include` |
@@ -83,7 +84,7 @@
 
 **本仓库处理**：代码主体原样归档，仅注入本仓库更新地址；后续由每周任务同步作者更新。
 
-**本次优化**（`0.7.2` → `0.7.3`，仅改元数据，代码主体零改动）：
+**本次优化**（`0.7.2` → `0.7.4`，仅改元数据，代码主体零改动）：
 
 - `@icon` —— `http://github.com/favicon.ico` → `https://github.com/favicon.ico`。图标为明文 http，在 https 页面属混合内容，可能被浏览器阻止加载。
 - 补声明 `@grant GM_info` —— 脚本第 448 行使用 const { name, version } = GM_info.script，但 @grant 未声明 GM_info。
@@ -242,7 +243,7 @@
 |----|------|
 | 文件 | [`scripts/Bilibili-Evolved.user.js`](scripts/Bilibili-Evolved.user.js) |
 | 作者 | Grant Howard, Coulomb-G |
-| 版本 | `2.12.2` |
+| 版本 | `2.12.3` |
 | 许可证 | MIT |
 | 分类 | 站点增强 · 哔哩哔哩 |
 | 匹配规则 | 1 条 `@match` / `@include` |
@@ -254,7 +255,7 @@
 
 **本仓库处理**：代码主体原样归档，仅注入本仓库更新地址；后续由每周任务同步作者更新。
 
-**本次优化**（`2.12.0` → `2.12.2`，仅改元数据，代码主体零改动）：
+**本次优化**（`2.12.1` → `2.12.3`，仅改元数据，代码主体零改动）：
 
 - `@require` —— `https://raw.githubusercontent.com/lodash/lodash/4.17.21/dist/lodash.min.js#sha256=a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9` → `https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js#sha256=a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9`。raw.githubusercontent.com 在本机实测 HTTP 500（被墙），lodash 加载失败会导致篡改猴放弃注入整个脚本，表现为 Edge 中哔哩哔哩页面完全没有 Bilibili Evolved 面板。jsDelivr 镜像实测 HTTP 200，SHA-256 与 @require 声明的 a9705dfc… 完全一致，功能与校验强度不变。
 - `@icon` —— `https://raw.githubusercontent.com/the1812/Bilibili-Evolved/preview/images/logo-small.png` → `https://cdn.jsdelivr.net/gh/the1812/Bilibili-Evolved@preview/images/logo-small.png`。同域名被墙，图标 404/超时；仅影响脚本管理面板图标，换成 jsDelivr 镜像无副作用。
@@ -275,7 +276,7 @@
 |----|------|
 | 文件 | [`scripts/GitHub-Zh-CN.user.js`](scripts/GitHub-Zh-CN.user.js) |
 | 作者 | Yujan |
-| 版本 | `2.18.9` |
+| 版本 | `2.19.1` |
 | 许可证 | GPL-3.0 |
 | 分类 | GitHub 增强 |
 | 匹配规则 | 5 条 `@match` / `@include` |
@@ -472,7 +473,7 @@
 
 **本仓库处理**：代码主体原样归档，仅注入本仓库更新地址；后续由每周任务同步作者更新。
 
-**本次优化**（`2.7.1.1.13` → `2.7.1.1.14`，仅改元数据，代码主体零改动）：
+**本次优化**（`2.7.1.1.13` → `2.7.1.1.14`，含代码级补丁）：
 
 - `@icon` —— `https://www.google.com/s2/favicons?domain=bilibili.com` → `https://www.bilibili.com/favicon.ico`。Google 的 s2 favicon 接口在国内网络常不可达，管理面板图标长期加载失败；改用 B站官方 favicon（实测 HTTP 200），去掉第三方依赖。
 
@@ -487,7 +488,7 @@
 
 ## 五、依赖与元数据健康检查
 
-2026-11-23 对全部脚本做的实测（只读检查，不改代码逻辑）：
+2026-11-23 首次实测（只读检查，不改代码逻辑），每周任务复核：
 
 | 检查项 | 覆盖范围 | 结果 |
 |--------|----------|------|
@@ -495,9 +496,9 @@
 | SRI 完整性哈希 | GitHub-Plus 的 `#sha256=` | 与实际内容一致，可正常加载 |
 | `@resource` 资源 | 25 条 | 24 条正常；1 条 404（AC-baidu 的 `baiduLiteStyle`，**已修复**） |
 | `@icon` 图标 | 8 条 | 7 条正常；1 条明文 `http`（GitHub-Plus，**已改 https**） |
-| `@version` 格式 | 14 个脚本 | 全部合法 |
-| `@grant` 声明完整性 | 14 个脚本 | 2 个脚本调用了未声明的 `GM_info`（**已补**）；其余声明齐全 |
-| 重复 `@match` / `@include` | 14 个脚本 | 无重复 |
+| `@version` 格式 | 15 个脚本 | 全部合法 |
+| `@grant` 声明完整性 | 15 个脚本 | 2 个脚本调用了未声明的 `GM_info`（**已补**）；其余声明齐全 |
+| 重复 `@match` / `@include` | 15 个脚本 | LinkSwift 存在 2 条重复 `@match`（有意保留，见下）；其余无重复 |
 | 资源名与代码调用一致性 | AC-baidu 22 个 `@resource` | 全部匹配，无静默取不到的资源 |
 
 **已知但本次有意不处理**：
@@ -507,7 +508,7 @@
 - **GitHub-Zh-CN**：上游 2.18.9 搜索框守护仍只记录非中文输入（第 3059–3061 行），先输入英文再输入中文时中文会被还原 —— 脚本 206893 字节已超 200 KiB 阈值且为第三方；按「第三方主体零改动」约束本周原样同步上游，不重放本地代码补丁。
 
 **检查更新的流量优化**：`meta/*.meta.js` 只用于篡改猴比对 `@version`，已剔除 data URI 图标、`@resource`、`@note` 等与版本判断无关的字段。
-当前 14 个 meta 文件合计 **42.9 KB**（精简前约 100 KB），每次「检查更新」少下载约 60 KB。
+当前 15 个 meta 文件合计 **43.3 KB**（精简前约 100 KB），每次「检查更新」少下载约 60 KB。
 
 ## 六、脚本共存与冲突排查
 

@@ -2,7 +2,7 @@
 // @name         GitHub Plus
 // @name:zh-CN   GitHub 增强
 // @namespace    http://tampermonkey.net/
-// @version      0.7.3
+// @version      0.7.4
 // @description  Enhance GitHub with additional features.
 // @description:zh-CN 为 GitHub 增加额外的功能。
 // @author       PRO-2684
@@ -20,8 +20,8 @@
 // @grant        GM_addElement
 // @grant        GM_getResourceText
 // @grant        unsafeWindow
-// @grant        GM_info
 // @require      https://codeberg.org/PRO-2684/GM_config/releases/download/v1.2.3/config.min.js#sha256=9ba64cb2d9c9e7fb6436db4c8513aa8bab1e87928ca6479c5be1af88a3308449
+// @grant        GM_info
 // @updateURL    https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/GitHub-Plus.meta.js
 // @downloadURL  https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/scripts/GitHub-Plus.user.js
 // ---------- 本副本由 angussleeping/tampermonkey-scripts 托管 ----------

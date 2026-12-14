@@ -1,0 +1,172 @@
+name: 每周维护闭环
+
+on:
+  schedule:
+    # 每周一 01:00 UTC = 北京时间 09:00
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+    inputs:
+      skip_upstream:
+        description: '仅做校验与报告，跳过上游同步'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-maintenance
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: '1'
+  TZ: Asia/Shanghai
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 运行每周维护
+        id: maintain
+        continue-on-error: true
+        env:
+          SKIP_UPSTREAM: ${{ github.event.inputs.skip_upstream || 'false' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python tools/weekly_maintenance.py \
+            --report "$RUNNER_TEMP/weekly-report.json" \
+            --verify-targets "$RUNNER_TEMP/verify-targets.json"
+
+      - name: 输出变更统计
+        if: always()
+        run: |
+          git status --short
+          git diff --stat
+          git diff --numstat -- scripts/ || true
+
+      - name: 提交并推送
+        id: commit
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          echo "PUSH_STATUS=noop" >> "$GITHUB_ENV"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git add -A; then
+            echo "PUSH_STATUS=failed" >> "$GITHUB_ENV"
+          fi
+          if git diff --cached --quiet; then
+            echo "没有需要提交的变更"
+          else
+            if git commit -m "chore: weekly sync $(date -u +%F)"; then
+              if git push origin HEAD:master; then
+                echo "PUSH_STATUS=ok" >> "$GITHUB_ENV"
+              else
+                echo "PUSH_STATUS=failed" >> "$GITHUB_ENV"
+              fi
+            else
+              echo "PUSH_STATUS=failed" >> "$GITHUB_ENV"
+            fi
+          fi
+          echo "COMMIT_HASH=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - name: 校验 raw 地址
+        id: verify
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          echo "VERIFY_STATUS=failed" >> "$GITHUB_ENV"
+          if [ ! -f "$RUNNER_TEMP/verify-targets.json" ]; then
+            echo "缺少校验目标文件，跳过 raw 校验" >&2
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/verify"
+          python - "$RUNNER_TEMP/verify-targets.json" > "$RUNNER_TEMP/targets.tsv" <<'PY'
+          import json, sys
+          for item in json.load(open(sys.argv[1], encoding='utf-8')):
+              print('%s\t%s' % (item['kind'], item['url']))
+          PY
+          fail=0
+          while IFS=$'\t' read -r kind url; do
+            out="$RUNNER_TEMP/verify/$kind.js"
+            echo "GET $url"
+            if ! curl -fsSL --retry 12 --retry-delay 5 --retry-all-errors "$url" -o "$out"; then
+              echo "curl 失败: $url" >&2
+              fail=1
+            fi
+          done < "$RUNNER_TEMP/targets.tsv"
+          if ! python - "$RUNNER_TEMP/verify-targets.json" "$RUNNER_TEMP/verify" <<'PY'
+          import json, os, re, sys
+          targets = json.load(open(sys.argv[1], encoding='utf-8'))
+          base = sys.argv[2]
+          bad = []
+          for item in targets:
+              path = os.path.join(base, item['kind'] + '.js')
+              if not os.path.exists(path):
+                  bad.append('%s: 未下载' % item['file'])
+                  continue
+              text = open(path, encoding='utf-8', errors='replace').read()
+              if '@name' not in text:
+                  bad.append('%s: 缺少 @name' % item['file'])
+              if item.get('name') and item['name'].strip() not in text:
+                  bad.append('%s: 未包含预期 @name %s' % (item['file'], item['name']))
+              if not re.search(r'@version\s+' + re.escape(item.get('version', '')) + r'\s*$', text, re.M):
+                  bad.append('%s: 未包含预期 @version %s' % (item['file'], item.get('version')))
+          if bad:
+              print('\n'.join(bad))
+              sys.exit(1)
+          print('raw 校验通过: %d 个地址' % len(targets))
+          PY
+          then
+            fail=1
+          fi
+          if [ "$fail" -eq 0 ]; then
+            echo "VERIFY_STATUS=ok" >> "$GITHUB_ENV"
+          fi
+
+      - name: 写入运行摘要
+        if: always()
+        run: |
+          python tools/weekly_maintenance.py --summary \
+            --report "$RUNNER_TEMP/weekly-report.json" \
+            --commit "${COMMIT_HASH:-unknown}" \
+            --verify "${VERIFY_STATUS:-unknown}" \
+            --push "${PUSH_STATUS:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 校验失败则标记任务失败
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          path = os.path.join(os.environ.get('RUNNER_TEMP', '.'), 'weekly-report.json')
+          ok = False
+          if os.path.exists(path):
+              report = json.load(open(path, encoding='utf-8'))
+              ok = bool(report.get('validation', {}).get('ok'))
+          ok = ok and os.environ.get('VERIFY_STATUS') == 'ok'
+          ok = ok and os.environ.get('PUSH_STATUS') in ('ok', 'noop')
+          sys.exit(0 if ok else 1)
+          PY

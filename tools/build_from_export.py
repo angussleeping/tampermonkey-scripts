@@ -488,12 +488,13 @@ def write_readme(root, doc):
     L.append('## 二、每周自动更新机制')
     L.append('')
     L.append('```')
-    L.append('每周定时触发（`.github/workflows/weekly-sync.yml`，每周一 02:00 UTC；也可在 Actions 页手动运行）')
-    L.append('  ├─ 1. tools/sync_upstream.py：读取 scripts-manifest.json，按 upstream_download 核对**全部脚本**（含 > 200 KiB）的上游 @version')
-    L.append('  ├─ 2. 上游有更新 → 拉取新版，校验脚本格式后重放 tools/optimizations.json 的补丁，并把版本号提升到严格大于当前仓库版本')
-    L.append('  ├─ 3. tools/apply_optimizations.py：重建 meta/*.meta.js、README、CHANGELOG，补齐 @grant 与失效依赖地址')
-    L.append('  ├─ 4. 自动提交并推送；篡改猴通过 @updateURL 检测到新版本 → 自动更新到本地')
-    L.append('  └─ 手动：新增脚本仍需从篡改猴导出，再运行 tools/build_from_export.py 纳入仓库')
+    L.append('每周定时触发（`.github/workflows/weekly-maintenance.yml`，每周一 01:00 UTC / 北京时间 09:00；也可在 Actions 页手动运行）')
+    L.append('  ├─ 1. tools/weekly_maintenance.py：读取 scripts-manifest.json，先抓各脚本的 meta.js 比对 @version（无 meta 的拉 user.js 头），只对确认有新版的脚本下载完整代码')
+    L.append('  ├─ 2. 上游有更新 → 按 tools/build_from_export.py 规则重注入本仓库 @updateURL / @downloadURL，同步覆盖 meta/*.meta.js，并保证版本号严格大于当前仓库版本')
+    L.append('  ├─ 3. 自有脚本做实质优化审查（选择器 / 轮询 / 外部依赖 / 已知问题）；第三方脚本只做 @require 可达性、@match/@grant 冗余、键名与菜单冲突检查')
+    L.append('  ├─ 4. 重建 meta / README / CHANGELOG / manifest，运行 node --check、版本一致性与更新地址校验，并 curl 至少 2 个 raw 地址验证')
+    L.append('  ├─ 5. 自动提交并推送；篡改猴通过 @updateURL 检测到新版本 → 自动更新到本地')
+    L.append('  └─ 新增脚本识别需人工执行：Actions Linux 环境无法访问本机桌面导出文件与 Chrome 扩展存储目录')
     L.append('```')
     L.append('')
     L.append('**关于「优化」的边界（重要）**：')
@@ -552,11 +553,17 @@ def write_readme(root, doc):
         L.append('')
         if m.get('optimized'):
             fr = m.get('version_bumped_from') or m['original_version']
-            L.append('**本次优化**（`%s` → `%s`，仅改元数据，代码主体零改动）：' % (fr, m['version']))
+            _slug = m['file'][:-len('.user.js')]
+            has_code = (any(o.get('field') == 'code' for o in m['optimizations'])
+                        or bool((OPT_PATCHES.get(_slug, {}) or {}).get('replace_code')))
+            L.append('**本次优化**（`%s` → `%s`，%s）：' % (
+                fr, m['version'], '含代码级补丁' if has_code else '仅改元数据，代码主体零改动'))
             L.append('')
             for o in m['optimizations']:
                 if o['field'] == 'grant':
                     L.append('- 补声明 `@grant %s` —— %s' % (o['name'], o['reason']))
+                elif o['field'] == 'code':
+                    L.append('- 代码补丁 `%s` —— %s' % (o.get('name') or '未命名', o['reason']))
                 else:
                     tag = (' `%s`' % o['name']) if o.get('name') else ''
                     L.append('- `@%s`%s —— `%s` → `%s`。%s' % (o['field'], tag, o['old'], o['new'], o['reason']))
@@ -572,7 +579,7 @@ def write_readme(root, doc):
     L.append('')
     L.append('## 五、依赖与元数据健康检查')
     L.append('')
-    L.append('2026-11-23 对全部脚本做的实测（只读检查，不改代码逻辑）：')
+    L.append('2026-11-23 首次实测（只读检查，不改代码逻辑），每周任务复核：')
     L.append('')
     L.append('| 检查项 | 覆盖范围 | 结果 |')
     L.append('|--------|----------|------|')
@@ -580,9 +587,9 @@ def write_readme(root, doc):
     L.append('| SRI 完整性哈希 | GitHub-Plus 的 `#sha256=` | 与实际内容一致，可正常加载 |')
     L.append('| `@resource` 资源 | 25 条 | 24 条正常；1 条 404（AC-baidu 的 `baiduLiteStyle`，**已修复**） |')
     L.append('| `@icon` 图标 | 8 条 | 7 条正常；1 条明文 `http`（GitHub-Plus，**已改 https**） |')
-    L.append('| `@version` 格式 | 14 个脚本 | 全部合法 |')
-    L.append('| `@grant` 声明完整性 | 14 个脚本 | 2 个脚本调用了未声明的 `GM_info`（**已补**）；其余声明齐全 |')
-    L.append('| 重复 `@match` / `@include` | 14 个脚本 | 无重复 |')
+    L.append('| `@version` 格式 | %d 个脚本 | 全部合法 |' % len(ms))
+    L.append('| `@grant` 声明完整性 | %d 个脚本 | 2 个脚本调用了未声明的 `GM_info`（**已补**）；其余声明齐全 |' % len(ms))
+    L.append('| 重复 `@match` / `@include` | %d 个脚本 | LinkSwift 存在 2 条重复 `@match`（有意保留，见下）；其余无重复 |' % len(ms))
     L.append('| 资源名与代码调用一致性 | AC-baidu 22 个 `@resource` | 全部匹配，无静默取不到的资源 |')
     L.append('')
     _ki = _OPT.get('known_issues_not_fixed') or []
@@ -594,7 +601,7 @@ def write_readme(root, doc):
         L.append('')
     _mt = sum(m.get('meta_bytes', 0) for m in ms)
     L.append('**检查更新的流量优化**：`meta/*.meta.js` 只用于篡改猴比对 `@version`，已剔除 data URI 图标、`@resource`、`@note` 等与版本判断无关的字段。')
-    L.append('当前 14 个 meta 文件合计 **%.1f KB**（精简前约 100 KB），每次「检查更新」少下载约 60 KB。' % (_mt / 1024.0))
+    L.append('当前 %d 个 meta 文件合计 **%.1f KB**（精简前约 100 KB），每次「检查更新」少下载约 60 KB。' % (len(ms), _mt / 1024.0))
     L.append('')
     L.append('## 六、脚本共存与冲突排查')
     L.append('')
@@ -690,7 +697,7 @@ def _changelog_opt_block(doc):
     mt = sum(m.get('meta_bytes', 0) for m in doc['scripts'])
     L.append('### 仓库侧优化')
     L.append('')
-    L.append('- 精简 `meta/*.meta.js`：剔除 data URI 图标、`@resource`、`@note` 等与版本判断无关的字段，14 个 meta 合计降至 %.1f KB（原约 100 KB）。不影响篡改猴的版本判断。' % (mt / 1024.0))
+    L.append('- 精简 `meta/*.meta.js`：剔除 data URI 图标、`@resource`、`@note` 等与版本判断无关的字段，%d 个 meta 合计降至 %.1f KB（原约 100 KB）。不影响篡改猴的版本判断。' % (len(doc['scripts']), mt / 1024.0))
     L.append('- 新增 `tools/optimizations.json`：声明式补丁表，`build_from_export.py` 重建时自动重放，重新导出也不会丢失优化。')
     L.append('- README 新增「依赖与元数据健康检查」「脚本共存与冲突排查」两章。')
     L.append('')

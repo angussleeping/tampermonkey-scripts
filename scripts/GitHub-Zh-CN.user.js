@@ -2,7 +2,7 @@
 // @name         GitHub 中文化（最全翻译版）
 // @name:en      GitHub Chinese Translator
 // @namespace    https://greasyfork.org/zh-CN/scripts/602755
-// @version      2.18.9
+// @version      2.19.1
 // @description  像「沉浸式翻译」那样，把 GitHub 界面与内容全部译成简体中文：导航、下拉菜单、弹窗、工具提示、占位符、README、Issue、PR 等，动态出现的内容也会即时翻译。界面术语用本地词表精确翻译（零请求），长文本用多翻译源兜底。
 // @description:en  Automatically translate GitHub UI and content into Simplified Chinese: precise local dictionary for UI terms, with online translation fallback for paragraphs, README and issues.
 // @author       Yujan
@@ -106,6 +106,55 @@
     } catch (e) {}
     return '';
   }
+  // 专有名词保护：项目名、用户名送翻译前用占位符顶替，译完再换回来，
+  // 避免 bun → 「包子」这类误译（用户名与项目名一律保持原样）
+  let propNamesCache = null;
+  let propNamesKey = '';
+  function properNames() {
+    const rk = repoKey();
+    if (propNamesCache && propNamesKey === rk) return propNamesCache;
+    const set = new Set();
+    if (rk) {
+      const parts = rk.split('/');
+      if (parts[0]) set.add(parts[0]);
+      if (parts[1]) set.add(parts[1]);
+    }
+    propNamesKey = rk;
+    propNamesCache = [...set]
+      .filter((s) => s && s.length >= 2 && !/^\d+$/.test(s))
+      .sort((a, b) => b.length - a.length);
+    return propNamesCache;
+  }
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function protectNames(text) {
+    const names = properNames();
+    if (!names.length) return { text, map: null };
+    let out = text, map = null;
+    for (const name of names) {
+      const re = new RegExp('(?<![A-Za-z0-9_-])' + escapeRe(name) + '(?![A-Za-z0-9_-])', 'gi');
+      if (!re.test(out)) continue;
+      map = map || [];
+      // 按原文大小写各存一份，译完还原成页面上本来的写法（Bun 不会被改成 bun）
+      const slot = new Map();
+      out = out.replace(re, (m) => {
+        let ph = slot.get(m);
+        if (!ph) {
+          ph = '[[T' + map.length + ']]';
+          slot.set(m, ph);
+          map.push([ph, m]);
+        }
+        return ph;
+      });
+    }
+    return { text: out, map };
+  }
+  function restoreNames(text, map) {
+    if (!map || !text) return text;
+    let out = text;
+    for (const pair of map) out = out.split(pair[0]).join(pair[1]);
+    return out;
+  }
+
   function flagsKey() { const r = repoKey(); return r ? FLAGS_BASE + ':' + r : FLAGS_BASE; }
   const FLAGS_KEY = flagsKey();
   // 每次打开页面都恢复默认关闭（不跨会话记忆），并清掉历史残留
@@ -2135,18 +2184,26 @@
     throw new Error('tencent bad');
   }
 
-  // 5.4 MyMemory（兜底，逐条）
+  // 5.4 MyMemory（兜底，逐条请求；限制并发避免被限流）
   async function myMemoryBatch(texts) {
-    const out = [];
-    for (const t of texts) {
-      const url = 'https://api.mymemory.translated.net/get?langpair=en|zh-CN&q='
-        + encodeURIComponent(t);
-      const data = JSON.parse(await gmGet(url));
-      const s = (data && data.responseData && data.responseData.translatedText) || '';
-      if (!s) throw new Error('mymemory empty');
-      out.push(s);
-      await sleep(120);
+    const out = new Array(texts.length);
+    const LIMIT = 4;
+    let idx = 0;
+    async function worker() {
+      while (idx < texts.length) {
+        const i = idx++;
+        const url = 'https://api.mymemory.translated.net/get?langpair=en|zh-CN&q='
+          + encodeURIComponent(texts[i]);
+        const data = JSON.parse(await gmGet(url));
+        const s = (data && data.responseData && data.responseData.translatedText) || '';
+        if (!s) throw new Error('mymemory empty');
+        out[i] = s;
+        await sleep(30);
+      }
     }
+    const workers = [];
+    for (let k = 0; k < Math.min(LIMIT, texts.length); k++) workers.push(worker());
+    await Promise.all(workers);
     return out;
   }
 
@@ -2314,13 +2371,58 @@
   }
   function providerOk(name) { const st = providerState[name]; if (st) st.fails = 0; }
 
+  // 记住上一个成功的源，后续批次优先用它，避免每批都从失败源一路试过来
+  let preferredProvider = null;
+  let probePromise = null;
+
+  // 首次翻译前并发探活：谁先返回中文就用谁，避免在连不通的源上逐个等超时
+  function probeProvider() {
+    const cands = CFG.providers.filter((n) => PROVIDERS[n] && providerAvailable(n));
+    if (!cands.length) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      let left = cands.length;
+      let settled = false;
+      const done = (name) => {
+        if (settled) return;
+        settled = true;
+        if (name) { providerOk(name); preferredProvider = name; }
+        resolve(name || null);
+      };
+      cands.forEach((name) => {
+        Promise.resolve()
+          .then(() => PROVIDERS[name](['hello']))
+          .then((r) => {
+            if (Array.isArray(r) && r.length === 1 && r[0] && containsCJK(String(r[0]))) return done(name);
+            providerFail(name);
+            if (--left === 0) done(null);
+          })
+          .catch(() => {
+            providerFail(name);
+            if (--left === 0) done(null);
+          });
+      });
+    });
+  }
+
   async function translateTexts(texts) {
-    for (const name of CFG.providers) {
+    // 第一次使用时先探活，确定一个真正能用的源
+    if (!preferredProvider) {
+      if (!probePromise) probePromise = probeProvider().finally(() => { probePromise = null; });
+      await probePromise;
+    }
+    const order = preferredProvider
+      ? [preferredProvider].concat(CFG.providers.filter((p) => p !== preferredProvider))
+      : CFG.providers;
+    for (const name of order) {
       const fn = PROVIDERS[name];
       if (!fn || !providerAvailable(name)) continue;
       try {
         const r = await fn(texts);
-        if (Array.isArray(r) && r.length === texts.length) { providerOk(name); return r; }
+        if (Array.isArray(r) && r.length === texts.length) {
+          providerOk(name);
+          preferredProvider = name;
+          return r;
+        }
         providerFail(name);
       } catch (e) {
         providerFail(name);
@@ -2386,12 +2488,13 @@
 
     for (const group of chunkUnits(todo)) {
       const raw = group.map((u) => (unitText(u) || '').trim());
-      // 去掉内部换行，保证批量下各行数一一对应
-      const send = raw.map((t) => t.replace(/\s*\n+\s*/g, ' '));
+      // 去掉内部换行，保证批量下各行数一一对应；项目名/用户名先占位保护
+      const guards = raw.map((t) => protectNames(t.replace(/\s*\n+\s*/g, ' ')));
+      const send = guards.map((g) => g.text);
       const results = await translateTexts(send);
       if (results) {
         for (let i = 0; i < group.length; i++) {
-          const zh = (results[i] || '').trim();
+          const zh = restoreNames((results[i] || '').trim(), guards[i].map);
           if (zh && containsCJK(zh)) {
             cache.set(raw[i], zh);
             zhToEn.set(zh, raw[i]);
@@ -2665,6 +2768,7 @@
     b.type = 'button';
     b.setAttribute('data-zh-toggle', kind);
     b.setAttribute('data-zh-skip', '');
+    b.setAttribute('data-label', label);
     b.title = on ? '点击关闭翻译' : '点击翻译为中文';
     if (on) b.setAttribute('data-on', '');
     b.textContent = (on ? '✓ ' : '') + label;
@@ -2721,71 +2825,156 @@
   }
 
   // 观察 DOM 重建后补写译文
+  // 关键：补写会再次触发 MutationObserver，且 document.body.innerText / 全量 querySelectorAll
+  // 都是强制重排的重操作。这里只针对「本次真正变化的节点」做定点补写，避免 O(n²) 卡死。
   (function () {
     if (typeof MutationObserver !== 'function') return;
-    const mo = new MutationObserver(() => {
+    let timer = null;
+
+    function patchNode(node) {
+      if (!node || node.nodeType !== 3) return;
+      const host = node.parentElement;
+      if (!host || host.closest('[data-zh-skip], code, pre, kbd, samp, var, script, style, svg, textarea')) return;
+      const cur = (node.nodeValue || '').trim();
+      if (!cur || !/[A-Za-z]/.test(cur)) return;
+      const zh = pendingZh.get(cur);
+      if (zh && zh !== cur) { node.nodeValue = zh; return; }
+      // 节点文本可能只是原文的一部分（被拆开），退一步按整段匹配
+      const whole = (host.textContent || '').replace(/\s+/g, ' ').trim();
+      const zh2 = pendingZh.get(whole);
+      if (zh2 && host.children.length === 0) node.nodeValue = zh2;
+    }
+
+    function flush(roots) {
+      timer = null;
+      for (const root of roots) {
+        try {
+          if (root.nodeType === 3) { patchNode(root); continue; }
+          if (root.nodeType !== 1) continue;
+          if (root.closest && root.closest('[data-zh-skip], [data-zh-toggle]')) continue;
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          let n, budget = 400;
+          while ((n = walker.nextNode()) && budget-- > 0) patchNode(n);
+        } catch (e) {}
+      }
+    }
+
+    const mo = new MutationObserver((records) => {
       if (!pendingZh.size) return;
-      pendingZh.forEach((zh, src) => {
-        if (!document.body.innerText.includes(src)) return;
-        applyByText(src, zh);
-      });
+      const roots = new Set();
+      for (const r of records) {
+        if (r.type === 'characterData') roots.add(r.target);
+        else if (r.type === 'childList') {
+          for (const nd of r.addedNodes) roots.add(nd);
+        }
+      }
+      if (!roots.size) return;
+      if (timer) { try { clearTimeout(timer); } catch (e) {} }
+      timer = setTimeout(() => flush(roots), 300);
     });
-    try { mo.observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+    try { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) {}
   })();
+
+  // 按条数与字数把待译文本切成小批，避免整段失败牵连全部
+  function chunkZoneItems(items, maxItems, maxChars) {
+    const groups = [];
+    let cur = [], chars = 0;
+    for (const it of items) {
+      const len = it.text.length;
+      if (cur.length >= maxItems || (chars + len > maxChars && cur.length)) {
+        groups.push(cur); cur = []; chars = 0;
+      }
+      cur.push(it); chars += len;
+    }
+    if (cur.length) groups.push(cur);
+    return groups;
+  }
+
+  const zoneRunning = Object.create(null);
+  const zoneRetry = Object.create(null);
 
   // 翻译/还原某个区域（按钮与状态恢复共用）
   async function translateZone(kind) {
+    if (zoneRunning[kind]) return;
     const scopeSel = kind === 'readme' ? README_SELECTORS
       : kind === 'issue' ? ISSUE_SELECTORS : REPO_DESC_SELECTORS;
     const on = !!pageState[kind];
     const scopes = [...document.querySelectorAll(scopeSel)];
     if (!scopes.length) return;
-    for (const scope of scopes) {
-      const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
-      const items = [];
-      let n;
-      while ((n = walker.nextNode())) {
-        const t = (n.nodeValue || '').trim();
-        if (t) items.push({ node: n, text: t });
-      }
-      if (!on) {
-        for (const it of items) {
-          if (originalMap.has(it.node)) it.node.nodeValue = originalMap.get(it.node);
-          else if (zhToEn.has(it.text)) it.node.nodeValue = zhToEn.get(it.text);
+    zoneRunning[kind] = true;
+    if (on) setToggleBusy(kind, true);
+    let failed = 0, okCount = 0;
+    try {
+      for (const scope of scopes) {
+        const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+        const items = [];
+        let n;
+        while ((n = walker.nextNode())) {
+          const t = (n.nodeValue || '').trim();
+          if (!t) continue;
+          // 行内代码、代码块、按键提示等保持原样
+          const host = n.parentElement;
+          if (host && host.closest('code, pre, kbd, samp, var, script, style, svg, textarea, [data-zh-skip]')) continue;
+          items.push({ node: n, text: t });
         }
-        continue;
-      }
-      const todo = [];
-      for (const it of items) {
-        const hit = dictLookup(it.text) || patternTranslate(it.text);
-        if (hit) { originalMap.set(it.node, it.text); it.node.nodeValue = hit; continue; }
-        if (!isTranslatable(it.text) || !/\s/.test(it.text)) continue;
-        if (cache.has(it.text)) { originalMap.set(it.node, it.text); it.node.nodeValue = cache.get(it.text); continue; }
-        todo.push(it);
-      }
-      if (todo.length && CFG.online) {
-        try {
-          const res = await translateTexts(todo.map((i) => i.text));
-          if (res) {
-            todo.forEach((it, i) => {
-              const zh = (res[i] || '').trim();
-              if (zh && containsCJK(zh)) {
-                const key = it.text.replace(/\s+/g, ' ').trim();
-                pendingZh.set(key, zh);
-                zhToEn.set(zh, it.text);
-                cache.set(it.text, zh);
-                if (it.node.isConnected) {
-                  originalMap.set(it.node, it.text);
-                  it.node.nodeValue = zh;
-                } else {
-                  applyByText(key, zh);
-                }
-              }
-            });
+        if (!on) {
+          for (const it of items) {
+            if (originalMap.has(it.node)) it.node.nodeValue = originalMap.get(it.node);
+            else if (zhToEn.has(it.text)) it.node.nodeValue = zhToEn.get(it.text);
           }
-        } catch (e6) {}
+          continue;
+        }
+        const todo = [];
+        for (const it of items) {
+          const hit = dictLookup(it.text) || patternTranslate(it.text);
+          if (hit) { originalMap.set(it.node, it.text); it.node.nodeValue = hit; continue; }
+          if (!isTranslatable(it.text) || !/\s/.test(it.text)) continue;
+          if (cache.has(it.text)) { originalMap.set(it.node, it.text); it.node.nodeValue = cache.get(it.text); continue; }
+          todo.push(it);
+        }
+        if (!todo.length || !CFG.online) continue;
+        // 小批翻译：某一批失败只影响这一批，其余照常写回
+        for (const group of chunkZoneItems(todo, 16, 1600)) {
+          const guards = group.map((i) => protectNames(i.text));
+          const send = guards.map((g) => g.text.replace(/\s*\n+\s*/g, ' '));
+          let res = null;
+          try { res = await translateTexts(send); } catch (e6) { res = null; }
+          if (!res) { failed++; continue; }
+          group.forEach((it, i) => {
+            const zh = restoreNames((res[i] || '').trim(), guards[i].map);
+            if (zh && containsCJK(zh)) {
+              okCount++;
+              const key = it.text.replace(/\s+/g, ' ').trim();
+              pendingZh.set(key, zh);
+              zhToEn.set(zh, it.text);
+              cache.set(it.text, zh);
+              if (it.node.isConnected) {
+                originalMap.set(it.node, it.text);
+                it.node.nodeValue = zh;
+              } else {
+                applyByText(key, zh);
+              }
+            }
+          });
+          if (CFG.apiDelay) await sleep(CFG.apiDelay);
+        }
+        try { saveCache(); } catch (e7) {}
       }
+    } finally {
+      zoneRunning[kind] = false;
+      if (on) setToggleBusy(kind, false, (failed && !okCount) ? '翻译源暂时不可用，稍后会自动重试；也可以在菜单里换一个翻译源' : '');
     }
+    if (!on) {
+      zoneRetry[kind] = 0;
+      scopes.forEach((sc) => sc.removeAttribute('data-zh-done'));
+      return;
+    }
+    // 有批次失败：先不打完成标记，交给 placeToggles 定时重试（最多 4 轮）
+    if (failed) {
+      zoneRetry[kind] = (zoneRetry[kind] || 0) + 1;
+      if (zoneRetry[kind] <= 3) return;
+    }
+    zoneRetry[kind] = 0;
     scopes.forEach((sc) => sc.setAttribute('data-zh-done', kind));
   }
 
@@ -2853,6 +3042,32 @@
     return null;
   }
 
+  // 按钮进度提示：翻译进行中显示「翻译中…」，完成后恢复原文案
+  function setToggleBusy(kind, busy, tip) {
+    document.querySelectorAll('[data-zh-toggle="' + kind + '"]').forEach((b) => {
+      if (busy) {
+        // 首次进入忙碌态时记下原始文案，兼容早期版本创建的按钮
+        if (!b.getAttribute('data-label')) {
+          const cur = (b.textContent || '').replace(/^✓\s*/, '').trim();
+          if (cur && cur !== '翻译中…') b.setAttribute('data-label', cur);
+        }
+        b.setAttribute('data-busy', '');
+        b.textContent = '翻译中…';
+      } else {
+        b.removeAttribute('data-busy');
+        const base = b.getAttribute('data-label') || '翻译';
+        if (tip) {
+          // 没译出来时明确告知，不再假装成功
+          b.textContent = base + '（未译出）';
+          b.setAttribute('title', tip);
+        } else {
+          b.textContent = (pageState[kind] ? '✓ ' : '') + base;
+          b.removeAttribute('title');
+        }
+      }
+    });
+  }
+
   function placeToggles() {
     refreshPageState();
     ensureToggleStyle();
@@ -2868,6 +3083,9 @@
     });
     // 同步已有按钮的外观与状态
     document.querySelectorAll('[data-zh-toggle]').forEach((b) => {
+      if (b.hasAttribute('data-busy')) return;
+      // 上次翻译失败（带提示）时保留失败文案，等下次重试再刷新
+      if (b.hasAttribute('title')) return;
       const k = b.getAttribute('data-zh-toggle');
       const want = !!pageState[k];
       if (want && !b.hasAttribute('data-on')) {

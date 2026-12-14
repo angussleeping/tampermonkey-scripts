@@ -1,7 +1,7 @@
 {
   "_note": "脚本优化补丁表。build_from_export.py / apply_optimizations.py 重建与同步时自动重放，避免从篡改猴重新导出后丢失。仅允许对不超过 200 KiB 的脚本改元数据（replace_meta / add_grant）与做最小代码补丁（replace_code）；> 200 KiB 的脚本只跟随上游、不改代码。",
   "version": 1,
-  "updated_at": "2026-12-07",
+  "updated_at": "2026-12-14",
   "policy": {
     "large_script_threshold_bytes": 204800,
     "large_script_note": "字节数 > 204800（200 KiB）视为大型成熟项目：每周仍核对上游版本，有更新则原样同步，但不在本地修改代码。",
@@ -10,7 +10,7 @@
   },
   "patches": {
     "Bilibili-Evolved": {
-      "version_bump": "2.12.2",
+      "version_bump": "2.12.3",
       "replace_meta": [
         {
           "field": "require",
@@ -40,7 +40,7 @@
       "grant_reason": "上游 27.27 第 565 行使用 GM_info.script.version，但 @grant 仍未声明 GM_info（13 条声明中无此项）；在严格实现的管理器中该 API 不可用，会抛 TypeError。"
     },
     "GitHub-Plus": {
-      "version_bump": "0.7.2",
+      "version_bump": "0.7.4",
       "replace_meta": [
         {
           "field": "icon",
@@ -55,7 +55,7 @@
       "grant_reason": "脚本第 448 行使用 const { name, version } = GM_info.script，但 @grant 未声明 GM_info。"
     },
     "GitHub-Zh-CN": {
-      "version_bump": "2.18.9"
+      "version_bump": "2.19.1"
     },
     "Bilibili-Unlock-Dolby-8K-HDR": {
       "version_bump": "2.7.1.1.14",
