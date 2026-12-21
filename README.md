@@ -4,7 +4,7 @@
 
 - **仓库**：[angussleeping/tampermonkey-scripts](https://github.com/angussleeping/tampermonkey-scripts)
 - **脚本数量**：15 个（13 个第三方 / 2 个自有）
-- **最近同步**：2026-12-14
+- **最近同步**：2026-12-21
 
 ---
 

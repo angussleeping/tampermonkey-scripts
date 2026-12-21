@@ -5,7 +5,7 @@
   "meta_base": "https://raw.githubusercontent.com/angussleeping/tampermonkey-scripts/master/meta/",
   "repo_url": "https://github.com/angussleeping/tampermonkey-scripts",
   "export_source": "篡改猴脚本集合.txt",
-  "generated_at": "2026-12-14",
+  "generated_at": "2026-12-21",
   "script_count": 15,
   "scripts": [
     {
