@@ -114,7 +114,7 @@ def target_version(upstream, current):
     return bump_last(current)
 
 
-def fetch_text(url, timeout=45, retries=2):
+def fetch_text(url, timeout=45, retries=3):
     last = None
     for attempt in range(retries):
         try:
@@ -764,6 +764,12 @@ def print_summary(report, commit, verify_status, push_status):
             print('- `%s`：`%s` → `%s`（上游 `%s`）' % (
                 item['slug'], item['old_version'], item['new_version'], item['upstream_version']))
         print('')
+    if report.get('version_changes'):
+        print('### 版本变化（更新前 → 更新后）')
+        for item in report['version_changes']:
+            print('- `%s`：`%s` → `%s`' % (
+                item['slug'], item['old_version'], item['new_version']))
+        print('')
     if up.get('failed'):
         print('### 上游抓取失败（已跳过，未中断整轮）')
         for item in up['failed']:
@@ -941,6 +947,16 @@ def run(args):
          'new_version': x['new_version'], 'upstream_version': x['upstream_version']}
         for x in sync_results
     ]
+    version_changes = []
+    for entry in entries:
+        slug = slug_of(entry)
+        old_ver = snapshot.get(slug, {}).get('version', '')
+        new_ver = version_of(read_text(script_path(entry)))
+        if old_ver and new_ver and old_ver != new_ver:
+            version_changes.append({
+                'slug': slug, 'name': entry.get('name', ''),
+                'old_version': old_ver, 'new_version': new_ver,
+            })
     upstream_failed = [c for c in checks if c.get('status') == 'failed']
     upstream_current = [c for c in checks if c.get('status') == 'current']
     upstream_self = [c for c in checks if c.get('status') == 'self']
@@ -990,6 +1006,7 @@ def run(args):
             'skipped': [{'slug': c['slug'], 'reason': c.get('reason', '')} for c in upstream_skipped],
         },
         'optimizations': optimizations,
+        'version_changes': version_changes,
         'self_checks': self_check,
         'third_party_checks': third_party,
         'new_scripts': 'unknown',

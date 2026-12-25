@@ -1,13 +1,18 @@
-name: 每周维护闭环
+name: 双周维护闭环
 
 on:
   schedule:
-    # 每周一 01:00 UTC = 北京时间 09:00
+    # 每周一 01:00 UTC = 北京时间 09:00；由下方节拍门控实现每两周执行一次
     - cron: '0 1 * * 1'
   workflow_dispatch:
     inputs:
       skip_upstream:
         description: '仅做校验与报告，跳过上游同步'
+        required: false
+        type: boolean
+        default: false
+      force_run:
+        description: '忽略双周节拍门控，强制执行一次'
         required: false
         type: boolean
         default: false
@@ -45,8 +50,28 @@ jobs:
         with:
           node-version: '20'
 
-      - name: 运行每周维护
+      - name: 双周节拍门控
+        id: cadence
+        env:
+          FORCE_RUN: ${{ github.event.inputs.force_run || 'false' }}
+        run: |
+          python - <<'PY'
+          import datetime, os
+          anchor = datetime.date(2026, 12, 28)  # 双周基准周一
+          today = datetime.date.today()
+          weeks = (today - anchor).days // 7
+          active = weeks >= 0 and weeks % 2 == 0
+          forced = os.environ.get('FORCE_RUN', 'false').lower() == 'true'
+          run = active or forced
+          print('today=%s anchor=%s weeks=%d active=%s forced=%s -> RUN_SYNC=%s' % (
+              today, anchor, weeks, active, forced, str(run).lower()))
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as f:
+              f.write('RUN_SYNC=%s\n' % ('true' if run else 'false'))
+          PY
+
+      - name: 运行双周维护
         id: maintain
+        if: env.RUN_SYNC == 'true'
         continue-on-error: true
         env:
           SKIP_UPSTREAM: ${{ github.event.inputs.skip_upstream || 'false' }}
@@ -57,7 +82,7 @@ jobs:
             --verify-targets "$RUNNER_TEMP/verify-targets.json"
 
       - name: 输出变更统计
-        if: always()
+        if: always() && env.RUN_SYNC == 'true'
         run: |
           git status --short
           git diff --stat
@@ -65,7 +90,7 @@ jobs:
 
       - name: 提交并推送
         id: commit
-        if: always()
+        if: always() && env.RUN_SYNC == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -93,7 +118,7 @@ jobs:
 
       - name: 校验 raw 地址
         id: verify
-        if: always()
+        if: always() && env.RUN_SYNC == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -147,8 +172,35 @@ jobs:
             echo "VERIFY_STATUS=ok" >> "$GITHUB_ENV"
           fi
 
+      - name: 刷新 CDN 边缘缓存
+        if: always() && env.RUN_SYNC == 'true' && env.PUSH_STATUS == 'ok'
+        run: |
+          python tools/raw_channel.py purge --report "$RUNNER_TEMP/weekly-report.json"
+
+      - name: 生成邮件报告与 URL 更新链接清单
+        if: always() && env.RUN_SYNC == 'true'
+        run: |
+          python tools/notify_email.py \
+            --report "$RUNNER_TEMP/weekly-report.json" \
+            --commit "${COMMIT_HASH:-unknown}" \
+            --verify "${VERIFY_STATUS:-unknown}" \
+            --push "${PUSH_STATUS:-unknown}" \
+            --check-links \
+            --out "$RUNNER_TEMP/email-report.md" \
+            --links-out "$RUNNER_TEMP/email-links.json"
+
+      - name: 上传邮件报告产物
+        if: always() && env.RUN_SYNC == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: email-report
+          path: |
+            ${{ runner.temp }}/email-report.md
+            ${{ runner.temp }}/email-links.json
+          if-no-files-found: ignore
+
       - name: 写入运行摘要
-        if: always()
+        if: always() && env.RUN_SYNC == 'true'
         run: |
           python tools/weekly_maintenance.py --summary \
             --report "$RUNNER_TEMP/weekly-report.json" \
@@ -157,7 +209,7 @@ jobs:
             --push "${PUSH_STATUS:-unknown}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 校验失败则标记任务失败
-        if: always()
+        if: always() && env.RUN_SYNC == 'true'
         run: |
           python - <<'PY'
           import json, os, sys

@@ -2,6 +2,23 @@
 
 每周自动任务会在此追加记录：上游版本变化、优化项、新增/移除脚本。
 
+## 2026-12-26 — 每周自动维护（GitHub Actions）
+
+- **运行**：local（run `local`）。
+- **上游核对**：检查 13 个第三方脚本，更新 0 个，无更新 13 个，失败 0 个。
+- **自有脚本优化**：自检通过，本周未发现需要改动的问题。
+- **第三方只读检查**：`@require` 15 条，不可达 0 条；重复 `@match` 2 条、重复 `@grant` 0 条；键名冲突 0 组、菜单冲突 0 组。
+- **新增脚本识别**：新增脚本识别需人工执行：Actions Linux 环境无法访问本机桌面导出文件（C:\Users\...\Desktop\篡改猴脚本集合.txt）与 Chrome 扩展存储目录，请在本机运行导出/比对流程确认是否有新增脚本。
+- **校验**：通过（node --check 15/15；meta/user 版本一致 15/15；更新地址正确 30/30；第三方主体未意外改写 13/13）。
+- **需人工处理**：无。
+- **工具与任务配置调整（方案 A + 双周邮件通知）**：
+  - 新增 `tools/raw_channel.py`：方案 A 本机 raw 链路保障（`check` / `apply` / `revert` / `purge`）。仅对本仓库 `meta/`、`scripts/` 路径在 DevSidecar 用户配置中加装精确转发规则至 jsDelivr 官方 CDN（真实 SNI、缓存头 `max-age=300`），保持 `@updateURL` / `@downloadURL` 不变；写前自动备份到 `~/.dev-sidecar/raw-channel-backups/`。实测 raw 通道由 1/6 提升至 6/6、10/10 完整一致。
+  - 新增 `tools/notify_email.py`：生成含扫描结果、更新结果、版本变化（更新前→更新后）与全部 15 个脚本 URL 安装链接的邮件正文，并逐条校验 raw 主链接与 CDN 备用链接 HTTP 200 + SHA-256 一致（本次演练 30/30 通过）。
+  - `tools/weekly_maintenance.py`：`fetch_text` 重试次数 2→3；报告新增 `version_changes` 字段，摘要输出版本变化表。
+  - `.github/workflows/weekly-maintenance.yml`：改为双周节拍门控（基准 2026-12-28，支持 `force_run`），推送后刷新 CDN 边缘缓存，生成并上传邮件报告产物。
+  - 双周自动化任务提示词：加入方案 A 通道自检/修复、严格成功判定、仅成功后向 `angus-sleeping@hotmail.com` 发送邮件（含全部更新 URL 链接）。
+  - README 第二节同步更新为双周机制、方案 A 与 URL 兜底更新说明。
+
 ## 2026-12-21 — 每周自动维护（GitHub Actions）
 
 - **运行**：本机每周闭环（run `local`）。
