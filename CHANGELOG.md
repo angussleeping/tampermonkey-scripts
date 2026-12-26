@@ -2,6 +2,22 @@
 
 每周自动任务会在此追加记录：上游版本变化、优化项、新增/移除脚本。
 
+## 2026-12-27 — 每周自动维护（GitHub Actions）
+
+- **运行**：本机双周闭环（run `local`）。`git pull` 为 `Already up to date`（起点 `0ea5de7`），无本地未提交改动、无冲突。
+- **方案 A 通道保障**：`python tools/raw_channel.py check --count 6` 首检即 **6/6 完整一致**（6 个地址均 HTTP 200，SHA-256 与仓库一致，`cache-control: max-age=300`），未触发 `apply`、未改动 DevSidecar 规则。
+- **上游核对**：检查 13 个第三方脚本，**0 个有新版、13 个无更新、0 个失败**。
+  - 工具通道（`weekly_maintenance.py`）13/13 核对成功；本机另用 `curl --ssl-no-revoke` 独立复核 13 个脚本：`AC-baidu-Redirect 27.28`、`GitHub-Zh-CN 2.19.1` 与上游完全相同，其余 11 个本地版本高于上游基线（历史「严格递增 bump」结果，如 `GitHub-Plus 0.7.4` vs `0.7.2`、`Universal-Downloader 7.10` vs `7.9`、`Bilibili-Evolved 2.12.3` vs `2.12.1`、`LinkSwift 1.1.4` vs `1.1.3`），采用上游版本号会使 `@version` 不变、篡改猴收不到更新，故均不改动、不提升版本。
+  - `Bilibili-Evolved` 的 `node --check`/头部复核以完整 GET 取得（`--range` 对 raw 大文件未返回有效头部）。结论：本周无上游更新、无脚本同步、第三方主体与元数据零改动。
+- **优化**：0 项。
+  - 自有脚本自检通过：`Weibo-Chronological 1.0.4`、`Zhihu-AdClean-Focus 2.1.3` 均已使用 MutationObserver / CSS、仅保留 15s 低频兜底、具备整体初始化幂等标记、无外部 `@require` 依赖，未发现明确收益的改动，按「审慎、非破坏性」保持原样、不强行递增版本。
+  - 第三方只读检查：15 条 `@require` 全部可达（不可达 0）；重复 `@match` 2 条（LinkSwift）、重复 `@grant` 0 条；跨脚本 GM 键名冲突 0 组、菜单冲突 0 组。LinkSwift 的 2 条重复 `@match` 判定收益过低，有意未改。
+- **新增 / 移除脚本**：无新增、无移除，脚本数保持 15（13 第三方 / 2 自有）。桌面导出文件 `篡改猴脚本集合.txt` 仍缺失；扩展 LevelDB 存储最新写入仍为 `000113.log` / `000112.ldb`（12-18），与 12-21 检查时一致、本周无新写入，可辨识记录全部对应 manifest 现有脚本，无陌生项。无需用户从仓库导入。
+- **文档**：README「最近同步」更新为 `2026-12-27`；`scripts-manifest.json` 的 `generated_at` 更新为 `2026-12-27`，`script_count` 仍为 15；脚本总览表、版本列、逐脚本注释与致谢名单随工具重建，本周版本号无变化故内容一致。
+- **校验**：通过 —— `node --check` 15/15；15 个 `meta.js` 的 `@version` 与对应 `user.js`、manifest 三方一致；`@updateURL` / `@downloadURL` 30/30 仍指向本仓库 `raw.githubusercontent.com`；`git diff` 确认 `scripts/`、`meta/` 目录零改动，13 个第三方脚本主体与 `@namespace` / `@name` / `@author` / `@license` 全部保留。
+- **需人工处理**：桌面导出文件建议重新导出一次，以便后续可靠识别新增脚本；本周无新增脚本、无版本变化，篡改猴无需更新。
+- **说明**：本节原由 `tools/weekly_maintenance.py` 自动段落生成，现按本机闭环实际执行结果补全（通道自检、上游独立复核、新增脚本人工识别、校验结论），是本周实际变更的完整记录。
+
 ## 2026-12-26 — 每周自动维护（GitHub Actions）
 
 - **运行**：local（run `local`）。
